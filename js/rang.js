@@ -1,9 +1,9 @@
 // Rangs : l’XP vient de l’entraînement et de la récupération, jamais des calories ni du poids.
-import { EXOS } from './data.js?v=6';
-import * as C from './calc.js?v=6';
-import { S } from './store.js?v=6';
-import { $, $$, nf, ic, barre, compte, anime, toast } from './ui.js?v=6';
-import { Eau, gouttes, calme } from './water.js?v=6';
+import { EXOS } from './data.js?v=7';
+import * as C from './calc.js?v=7';
+import { S } from './store.js?v=7';
+import { $, $$, nf, ic, barre, compte, anime, toast } from './ui.js?v=7';
+import { Eau, gouttes, calme } from './water.js?v=7';
 
 export const RANGS=[['Fer',['#a3a9b1','#646b74','#2b2f35']],['Bronze',['#f3bd8b','#b86f35','#5a2f12']],['Argent',['#ffffff','#c3ccd6','#6c7785']],['Or',['#fff0a8','#f2b90f','#8a5a00']],['Platine',['#d9fff6','#6fd6c4','#1d6f68']],['Diamant',['#d7efff','#58b4ff','#1c4fa8']],['Maître',['#f3d4ff','#b45cff','#4c1291']],['Légende',['#ffd7c2','#ff4d2e','#7a0b1c']]];
 const MAX=21, seuilXP=n=>Math.round(150*n**1.9/10)*10;
@@ -59,6 +59,7 @@ export default function rang(x){
     return `<div class="duo"><div><div class="heros" style="${couleur(n.r)}"><canvas id="metal"></canvas><div>${medaille(n.r,n.div,'grande')}<h2>${n.nom}</h2><p>${nf(e.xp)} XP</p></div></div><div style="${couleur(n.r)};margin-top:1rem">${barre('xpg'+n.n,n.part*100,100,'metal')}<p class="s" style="margin-top:.4rem">${n.reste?`Encore ${nf(n.reste)} XP pour ${niveau(seuilXP(n.n+1)).nom}.`:'Tu es au sommet. Il ne reste que tes records.'}</p></div>
     <section><div class="titre"><h2>Quêtes de la semaine</h2><small>+150 XP chacune</small></div><ul class="quetes">${e.quetes.map(q=>`<li class="${q.ok?'ok':''}"><span class="case" aria-pressed="${q.ok}">${ic('ok')}</span><div><b>${q.t}</b>${barre('q-'+q.id,q.v,q.m)}<small>${nf(q.v,q.id==='volume'&&q.v%1?1:0)} sur ${q.m}</small></div></li>`).join('')}</ul></section></div>
     <div><section><h2>Rang par exercice</h2>${pr?`<div class="plan proche" style="${couleur(Math.min(7,pr.r+1))}">${medaille(pr.r+1)}<div><b>${pr.nom} : ${RANGS[pr.r+1][0]} est tout près</b><br><small>Il te faut ${vise(pr.id,pr.but)}, avec une technique propre.</small></div></div>`:''}${L.length?`<ul class="lignes">${L.map(l=>`<li><div class="lift" style="${couleur(l.r)}">${medaille(l.r)}<span><b>${l.nom}</b><br><small>${RANGS[l.r][0]}, ${fmt(l.id,l.v)}${l.r<7?`. Pour ${RANGS[l.r+1][0]} : ${vise(l.id,l.but)}`:''}</small>${barre('l-'+l.id+l.r,l.part*100,100,'metal')}</span></div></li>`).join('')}</ul>`:'<p class="s" style="margin-top:.5rem">Termine une séance avec tes charges : chaque exercice aura sa médaille.</p>'}</section>
+    ${x.mois()}
     <section><h2>Tous les rangs</h2><div class="echelle">${RANGS.map((r,i)=>`<div class="${i>n.r?'loin':''} ${i===n.r?'ici':''}">${medaille(i)}<b>${r[0]}</b><small>${nf(seuilXP(i*3))}</small></div>`).join('')}</div></section>
     <section><h2>Gagner de l’XP</h2><dl style="margin-top:.75rem"><dt>Séance terminée</dt><dd>+100</dd><dt>Série validée</dt><dd>+10</dd><dt>Record battu</dt><dd>+75</dd><dt>Nouveau rang sur un exercice</dt><dd>+100</dd><dt>Semaine complète</dt><dd>+200 et combo</dd><dt>Protéines, eau, pas, sommeil</dt><dd>+10 chacun</dd><dt>Cardio</dt><dd>+2 par minute</dd></dl><p class="s" style="margin-top:.75rem">Manger moins ou perdre plus vite ne rapporte rien. Un jour de repos ne te fait rien perdre. Les rangs d’exercice sont des repères faits pour l’appli ; avec des haltères, note le poids d’un seul.</p></section></div></div>`; }
   function apres(){ const c=$('#metal'); if(c){ const n=niveau(etat().xp), e=new Eau(c,{cle:'metal',niveau:.12+n.part*.5,amp:7}); e.c=RANGS[n.r][1]; e.couleurs=()=>{}; } }

@@ -1,11 +1,12 @@
-import { FOODS, SLOTS, SPLITS } from './data.js?v=6';
-import * as C from './calc.js?v=6';
-import { S, save, jour, photos, reduire, exporter, importer, effacer } from './store.js?v=6';
-import { Eau, gouttes, calme } from './water.js?v=6';
-import { $, $$, esc, nf, num, df, ic, barre, compte, anime, toast, ouvre, ferme, sheet, graphe } from './ui.js?v=6';
-import { discuter, analyserPhoto } from './ia.js?v=6';
-import plus from './plus.js?v=6';
-import rang from './rang.js?v=6';
+import { FOODS, SLOTS, SPLITS } from './data.js?v=7';
+import * as C from './calc.js?v=7';
+import { S, save, jour, photos, reduire, exporter, importer, effacer } from './store.js?v=7';
+import { Eau, gouttes, calme } from './water.js?v=7';
+import { $, $$, esc, nf, num, df, ic, barre, compte, anime, toast, ouvre, ferme, sheet, graphe } from './ui.js?v=7';
+import { discuter, analyserPhoto } from './ia.js?v=7';
+import plus from './plus.js?v=7';
+import rang from './rang.js?v=7';
+import elan from './elan.js?v=7';
 
 const JOURS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
 const TABS={ jour:'Aujourd’hui', repas:'Repas', seance:'Séances', suivi:'Suivi', coach:'Coach' };
@@ -17,9 +18,9 @@ const dernier=()=>C.pesees(S.logs).at(-1)?.w??S.profile.poids;
 const cible=()=>C.plan(S.profile,poids());
 const jx=d=>C.diffDays('1970-01-01',d);
 const quand=d=>d===auj()?'Aujourd’hui':d===C.addDays(auj(),-1)?'Hier':d===C.addDays(auj(),1)?'Demain':df(C.parse(d),{weekday:'long',day:'numeric',month:'long'});
-let P, R, enSeance=false;
-const garde=()=>{ const l=S.logs[auj()]; if(l&&S.profile){ const c=cible(); l.cib={kcal:c.kcal,prot:c.prot,eau:c.eau,pas:c.pas}; } P?.verif(); if(!enSeance) R?.verif(); if(!save()) toast('Stockage plein : la dernière saisie n’est pas enregistrée.'); };
-function theme(){ const n=S.theme==='nuit'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.t=n?'nuit':'jour'; $('meta[name=theme-color]').content=n?'#000000':'#ffffff'; eauJauge?.couleurs(); eauVerre?.couleurs(); }
+let P, R, L, enSeance=false;
+const garde=()=>{ const l=S.logs[auj()]; if(l&&S.profile){ const c=cible(); l.cib={kcal:c.kcal,prot:c.prot,eau:c.eau,pas:c.pas}; } P?.verif(); if(!enSeance){ R?.verif(); L?.verif(); } if(!save()) toast('Stockage plein : la dernière saisie n’est pas enregistrée.'); };
+function theme(){ const n=S.theme==='nuit'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.t=n?'nuit':'jour'; L?.teinte(); $('meta[name=theme-color]').content=n?'#000000':'#ffffff'; eauJauge?.couleurs(); eauVerre?.couleurs(); }
 
 /* ---------- Animation d’entrée : l’écran est plein d’eau, le niveau descend ---------- */
 function intro(){
@@ -120,7 +121,7 @@ function vJour(){
   const c=cible(), l=S.logs[auj()]||{}, t=C.totalJour(l), r=c.kcal-t.k, se=C.seance(auj(),S.profile,S.exoSwaps), sr=C.serie(S.logs,auj()), a=analyses()[0];
   return `${entete(df(new Date(),{weekday:'long',day:'numeric',month:'long'}).replace(/^./,x=>x.toUpperCase()),[S.profile.fin&&!c.maintien?`J-${Math.max(0,C.diffDays(auj(),S.profile.fin))}`:'',sr>1?`${sr} jours de suivi d’affilée`:''].filter(Boolean).join(', '))}
   <div class="duo"><div><div class="jauge"><canvas id="jauge" role="img" aria-label="Poids ${nf(dernier(),1)} kg, objectif ${nf(S.profile.objectif,1)} kg"></canvas><div class="rang"><button class="btn fort" data-a="peser">${l.w?'Ma pesée':'Me peser'}</button><button class="btn verre" data-a="tab" data-v="suivi">Ma courbe</button></div></div>
-  ${R.carte()}
+  ${L.carte()}${R.carte()}
   <section>${semaine()}</section></div>
   <div><section><div class="entre-deux"><div><span class="gros">${compte('reste',Math.abs(Math.round(r)))}</span><p class="s">kcal ${r>=0?'restantes':'au-dessus de la cible'} sur ${nf(c.kcal)}</p></div><button class="btn" data-a="tab" data-v="repas">Mes repas</button></div><div style="margin-top:.9rem">${barre('kcal',t.k,c.kcal)}</div>${macrosBloc(t,c)}</section>
   <section><button class="plan appel" data-a="${se?'ouvre-seance':'tab'}" data-v="seance"><span><h3>${l.seance?'Séance faite':S.active?`En cours : ${esc(S.active.nom)}`:se?se.nom:'Jour de repos'}</h3><small>${l.seance?'Bien joué. Mange tes protéines et dors.':se?`${se.focus}, ${se.exos.length} exercices, environ ${se.duree} min`:`Marche ${nf(c.pas)} pas et récupère.`}</small></span>${ic('d')}</button></section>
@@ -162,7 +163,7 @@ function vSeance(){
 function feuilleSeance(i){ const n=S.profile.jours.length, s=C.construire(n,i,S.profile,S.exoSwaps); sheetVue=i; ouvre(s.nom,`<p class="s">${s.focus}, environ ${s.duree} min. Échauffe-toi 5 min, puis fais deux séries légères du premier exercice.</p><ul class="lignes">${s.exos.map(e=>`<li><span><b>${e.nom}</b><br><small>${e.series} × ${e.reps.join(' à ')}${e.temps?' s':''}, ${e.muscle}</small></span>${e.choix>1?`<button class="rond nu" data-a="change-exo" data-v="${e.cle}" aria-label="Remplacer ${e.nom}">${ic('swap')}</button>`:''}</li>`).join('')}</ul><button class="btn fort plein" data-a="demarre" data-v="${i}">Commencer la séance</button>`); }
 function demarre(i){ const s=C.construire(S.profile.jours.length,i,S.profile,S.exoSwaps); S.active={date:auj(),nom:s.nom,t0:Date.now(),exos:s.exos.map(e=>{ const pf=C.dernierePerf(S.sessions,e.id), co=C.conseilCharge(pf,e); return {...e,conseil:co?.txt||'',avant:pf?pf.sets.map(x=>`${x.kg?nf(x.kg,x.kg%1?1:0)+' kg × ':''}${x.r}`).join(', '):'',sets:Array.from({length:e.series},()=>({kg:co?.kg||'',r:'',ok:false}))}; })}; garde(); ferme(); if(tab==='seance') rendu(true); else aller('seance'); }
 function vActive(){ const a=S.active, n=a.exos.flatMap(e=>e.sets), ok=n.filter(s=>s.ok).length;
-  return `${entete(esc(a.nom),`<span id="duree"></span>${ok} série${ok>1?'s':''} sur ${n.length}`)}${barre('sets',ok,n.length)}<div>${a.exos.map((e,i)=>`<article class="exo"><h2>${e.nom}</h2><p class="s">${e.series} × ${e.reps.join(' à ')}${e.temps?' secondes':' répétitions'}, repos ${e.repos} s</p><p style="margin-top:.35rem">${e.cue}</p>${R.objectif(e)}${e.avant?`<p class="s">La dernière fois : ${e.avant}. <b>${e.conseil}</b></p>`:''}${e.sets.map((s,k)=>`<div class="serie ${s.ok?'ok':''}"><span>${k+1}</span><div class="saisie"><input inputmode="decimal" data-set="${i}.${k}.kg" value="${String(s.kg??'').replace('.',',')}" placeholder="${e.pc?'lest':'charge'}" aria-label="${e.nom}, série ${k+1}, charge"><span>kg</span></div><div class="saisie"><input inputmode="numeric" data-set="${i}.${k}.r" value="${s.r??''}" placeholder="${e.reps[1]}" aria-label="${e.nom}, série ${k+1}, ${e.temps?'secondes':'répétitions'}"><span>${e.temps?'s':'reps'}</span></div><button class="case" data-a="serie" data-v="${i}.${k}" aria-pressed="${s.ok}" aria-label="Valider la série ${k+1}">${ic('ok')}</button></div>`).join('')}<button class="lien" data-a="plus-serie" data-v="${i}">Ajouter une série</button></article>`).join('')}</div><div class="rang bloc"><button class="btn" data-a="biblio">${ic('plus')}Ajouter un exercice</button><button class="btn" data-a="disques">Disques</button></div><div class="rang bloc"><button class="btn fort" style="flex:1" data-a="finir">Terminer la séance</button><button class="btn danger" data-a="abandon">Abandonner</button></div>`; }
+  return `${entete(esc(a.nom),`<span id="duree"></span>${ok} série${ok>1?'s':''} sur ${n.length}`)}${barre('sets',ok,n.length)}${L.duel(a)}<div>${a.exos.map((e,i)=>`<article class="exo"><h2>${e.nom}</h2><p class="s">${e.series} × ${e.reps.join(' à ')}${e.temps?' secondes':' répétitions'}, repos ${e.repos} s</p><p style="margin-top:.35rem">${e.cue}</p>${R.objectif(e)}${e.avant?`<p class="s">La dernière fois : ${e.avant}. <b>${e.conseil}</b></p>`:''}${e.sets.map((s,k)=>`<div class="serie ${s.ok?'ok':''}"><span>${k+1}</span><div class="saisie"><input inputmode="decimal" data-set="${i}.${k}.kg" value="${String(s.kg??'').replace('.',',')}" placeholder="${e.pc?'lest':'charge'}" aria-label="${e.nom}, série ${k+1}, charge"><span>kg</span></div><div class="saisie"><input inputmode="numeric" data-set="${i}.${k}.r" value="${s.r??''}" placeholder="${e.reps[1]}" aria-label="${e.nom}, série ${k+1}, ${e.temps?'secondes':'répétitions'}"><span>${e.temps?'s':'reps'}</span></div><button class="case" data-a="serie" data-v="${i}.${k}" aria-pressed="${s.ok}" aria-label="Valider la série ${k+1}">${ic('ok')}</button></div>`).join('')}<button class="lien" data-a="plus-serie" data-v="${i}">Ajouter une série</button></article>`).join('')}</div><div class="rang bloc"><button class="btn" data-a="biblio">${ic('plus')}Ajouter un exercice</button><button class="btn" data-a="disques">Disques</button></div><div class="rang bloc"><button class="btn fort" style="flex:1" data-a="finir">Terminer la séance</button><button class="btn danger" data-a="abandon">Abandonner</button></div>`; }
 let minuteur, eauRepos;
 function repos(s){ clearInterval(minuteur); const el=$('#repos'), fin={t:Date.now()+s*1000,total:s*1000}; el.hidden=false;
   el.innerHTML=`<canvas role="timer" aria-label="Temps de repos"></canvas><div class="rang"><button class="btn" data-a="repos-plus">+15 s</button><button class="btn" data-a="repos-stop">Passer</button></div>`;
@@ -275,7 +276,7 @@ const A={
  'valide-estime':()=>{ ajoute(...brouillon.res.aliments.map(a=>({n:a.nom,gr:a.grammes,k:a.kcal,p:a.proteines,g:a.glucides,l:a.lipides}))); brouillon=null; ferme(); rendu(false); toast('Repas ajouté.'); },
  'ouvre-seance':v=>{ if(S.active) return aller('seance'); const i=v!=='seance'?+v:[...S.profile.jours].sort().indexOf(C.dow(auj())); feuilleSeance(i); },
  'change-exo':v=>{ S.exoSwaps[v]=(S.exoSwaps[v]||0)+1; garde(); feuilleSeance(sheetVue); }, demarre:v=>demarre(+v),
- serie:(v,e)=>{ const [i,k]=v.split('.').map(Number), x=S.active.exos[i], s=x.sets[k]; s.ok=!s.ok; if(s.ok){ s.r=num(s.r)||x.reps[1]; s.kg=num(s.kg)||0; const n=x.sets[k+1]; if(n&&!n.ok&&!n.kg&&s.kg) n.kg=s.kg; gouttes(...lieu(e),12); R.serie(x,s,e); try{ audio??=new AudioContext(); }catch{} repos(x.repos); } garde(); rendu(false); },
+ serie:(v,e)=>{ const [i,k]=v.split('.').map(Number), x=S.active.exos[i], s=x.sets[k]; s.ok=!s.ok; if(s.ok){ s.r=num(s.r)||x.reps[1]; s.kg=num(s.kg)||0; const n=x.sets[k+1]; if(n&&!n.ok&&!n.kg&&s.kg) n.kg=s.kg; gouttes(...lieu(e),12); R.serie(x,s,e); L.duelVerif(S.active); try{ audio??=new AudioContext(); }catch{} repos(x.repos); } garde(); rendu(false); },
  'repos-plus':()=>{ const f=$('#repos')._fin; f.t+=15000; f.total=Math.max(f.total,f.t-Date.now()); eauRepos.remue(); }, 'repos-stop':finRepos, finir,
  abandon:()=>confirme('Abandonner la séance ?','Les séries notées dans cette séance seront perdues.','abandon-oui','Abandonner la séance'), 'abandon-oui':()=>{ S.active=null; garde(); finRepos(); ferme(); rendu(true); },
  sous:v=>{ sousSuivi=v; rendu(false); $('#sous').classList.add('entre'); },
@@ -321,7 +322,7 @@ let jourVu=auj(); setInterval(()=>{ const d=$('#duree'); if(d&&S.active) d.textC
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
 
 P=plus({A,auj,cible,dernier,poids,depart,garde,rendu,aller,quand,vide,champ,radio,ajoute,feuilleQte,jourRepas:()=>dRepas,versRepas:d=>{ dRepas=d; tab==='repas'?rendu(true):aller('repas'); }});
-Object.assign(A,P.A); Object.assign(F,P.F); R=rang({auj,depart,missions:P.missions}); A.rangs=()=>{ sousSuivi='rang'; ferme(); tab==='suivi'?rendu(true):aller('suivi'); }; R.verif(); P.verif(true); save();
+Object.assign(A,P.A); Object.assign(F,P.F); L=elan({auj,missions:P.missions,ouvre,garde,rendu}); Object.assign(A,L.A); L.teinte(); L.verif(); R=rang({auj,depart,missions:P.missions,mois:L.sMois}); A.rangs=()=>{ sousSuivi='rang'; ferme(); tab==='suivi'?rendu(true):aller('suivi'); }; R.verif(); P.verif(true); save();
 
 theme();
 await Promise.race([Promise.all([document.fonts.load('700 40px Familjen'),document.fonts.load('600 16px Figtree')]),new Promise(r=>setTimeout(r,1200))]).catch(()=>{});

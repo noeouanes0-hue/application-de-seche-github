@@ -1,10 +1,10 @@
 // Missions, feuille de route, calendrier, bilan, succès, cardio, bibliothèque, code-barres, rappels
-import { FOODS, EXOS, SLOTS } from './data.js?v=6';
-import * as C from './calc.js?v=6';
-import { S, jour, photos } from './store.js?v=6';
-import { $, $$, esc, nf, num, df, ic, barre, ouvre, ferme, sheet, toast } from './ui.js?v=6';
-import { gouttes } from './water.js?v=6';
-import { GUIDES } from './guides.js?v=6';
+import { FOODS, EXOS, SLOTS } from './data.js?v=7';
+import * as C from './calc.js?v=7';
+import { S, jour, photos } from './store.js?v=7';
+import { $, $$, esc, nf, num, df, ic, barre, ouvre, ferme, sheet, toast } from './ui.js?v=7';
+import { gouttes } from './water.js?v=7';
+import { GUIDES } from './guides.js?v=7';
 
 export const CARDIO={ marche:['Marche rapide',4.3], course:['Course',9], velo:['Vélo',7], rameur:['Rameur',7], elliptique:['Elliptique',5], natation:['Natation',7], hiit:['Fractionné',8.5], corde:['Corde à sauter',10] };
 const RESSENTI={ energie:['Énergie',['vide','basse','moyenne','bonne','au top']], faim:['Faim',['aucune','légère','moyenne','forte','énorme']], humeur:['Humeur',['très basse','basse','neutre','bonne','excellente']] };

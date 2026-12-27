@@ -1,4 +1,4 @@
-import { S } from './store.js?v=6';
+import { S } from './store.js?v=7';
 // Appel direct du navigateur vers l’API Claude, avec la clé personnelle de l’utilisateur (pas de serveur).
 async function appel(body){
   let r; try { r=await fetch('https://api.anthropic.com/v1/messages',{ method:'POST', headers:{ 'content-type':'application/json','x-api-key':S.key,'anthropic-version':'2023-06-01','anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true' },
