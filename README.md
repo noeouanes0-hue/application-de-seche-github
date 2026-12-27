@@ -1,1 +1,50 @@
-# application-de-seche-github
+# Étiage
+
+Une application de sèche en français : calories, menus, musculation, photos et coach. Elle fonctionne dans le navigateur, s’installe sur le téléphone et marche hors connexion. Il n’y a ni compte ni serveur.
+
+*L’étiage est le niveau le plus bas d’un cours d’eau. Ici, ton poids est un niveau d’eau qui descend vers ton objectif.*
+
+![Aperçu de l’application en noir et blanc](docs/apercu.png)
+
+## Ce qu’elle fait
+
+- **Programme** : BMR (Mifflin-St Jeor, ou Katch-McArdle si tu connais ta masse grasse), dépense totale, cible calorique, protéines, glucides, lipides et date d’objectif. Trois rythmes : simple (-10 %), normal (-18 %), agressif (-25 %).
+- **Repas** : quatre repas par jour ajustés à ta cible au gramme près, échangeables, avec régime (tout, sans porc, végétarien, végan, sans laitages), base d’aliments et liste de courses sur 7 jours.
+- **Séances** : programme de 1 à 6 jours, en salle ou à la maison, charges, minuteur de repos, records et conseils de progression.
+- **Suivi** : poids et tendance, photos avant/après, mensurations, nutrition, force, eau, pas, sommeil.
+- **Coach** : analyse automatique de tes données, sans configuration. En option, discussion avec Claude et estimation d’un repas en photo.
+
+## La mettre en ligne avec GitHub Pages
+
+Avec un compte GitHub gratuit, le dépôt doit être public (**Settings**, **General**, **Change visibility**).
+
+1. Ouvre **Settings**, puis **Pages**.
+2. Sous *Build and deployment*, choisis **Deploy from a branch**, la branche `main` et le dossier `/ (root)`, puis **Save**.
+3. Après une minute environ, l’appli est sur `https://noeouanes0-hue.github.io/application-de-seche-github/`.
+
+Sur le téléphone, ouvre ce lien puis choisis **Ajouter à l’écran d’accueil**.
+
+## Lancer en local
+
+```sh
+npm start   # http://localhost:8080
+npm test    # calculs, menus et séances
+```
+
+Aucune dépendance à installer, aucune étape de compilation.
+
+## Garde-fous
+
+Le déficit se calcule sur la dépense totale. La cible ne descend jamais sous le BMR, ni sous 1 500 kcal (homme) ou 1 200 kcal (femme), et la perte prévue reste sous 1 % du poids par semaine. Avant 18 ans ou sous un IMC de 18,5, l’appli propose un maintien, sans déficit.
+
+Les résultats sont des estimations et ne remplacent pas un avis médical.
+
+## Données et IA
+
+Tout est stocké dans le navigateur. Vider ses données efface le suivi : exporte une sauvegarde depuis les réglages.
+
+L’IA est facultative et demande ta propre clé API Claude, payante à l’usage. La clé est enregistrée en clair dans ton navigateur, n’est jamais exportée et ne part que vers `api.anthropic.com`. Fixe une limite de dépense et **n’écris jamais ta clé dans le code du dépôt**. Tes questions envoient ton profil et ton suivi récent à Anthropic, et une photo de repas n’est envoyée que lorsque tu lances l’analyse. Claude Opus 5.6 implique une conservation des données de 30 jours. Les photos de progression ne sont jamais envoyées.
+
+## Polices
+
+Figtree et Familjen Grotesk, sous licence SIL Open Font License (voir `fonts/`).
