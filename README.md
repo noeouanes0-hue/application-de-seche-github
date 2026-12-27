@@ -8,7 +8,8 @@ Une application de sèche en français : calories, menus, musculation, photos et
 
 ## Ce qu’elle fait
 
-- **Programme** : BMR (Mifflin-St Jeor, ou Katch-McArdle si tu connais ta masse grasse), dépense totale, cible calorique, protéines, glucides, lipides et date d’objectif. Trois rythmes : simple (-10 %), normal (-18 %), agressif (-25 %).
+- **Objectif daté** : tu donnes les kilos à perdre et la durée. L’appli calcule les calories, les pas et le rythme, et te dit si le délai est trop court.
+- **Programme** : BMR (Mifflin-St Jeor, ou Katch-McArdle si tu connais ta masse grasse), dépense totale, cible calorique, protéines, glucides, lipides et date d’objectif. Le calcul est refait chaque jour selon ton poids et le temps restant.
 - **Repas** : quatre repas par jour ajustés à ta cible au gramme près, échangeables, avec régime (tout, sans porc, végétarien, végan, sans laitages), base d’aliments et liste de courses sur 7 jours.
 - **Séances** : programme de 1 à 6 jours, en salle ou à la maison, charges, minuteur de repos, records et conseils de progression.
 - **Suivi** : poids et tendance, photos avant/après, mensurations, nutrition, force, eau, pas, sommeil.

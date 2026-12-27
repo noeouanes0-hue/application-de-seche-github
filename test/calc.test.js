@@ -16,3 +16,6 @@ test('menus proches des cibles',()=>{ let pire=0,pp=0,n=0,bad=0; for(const regim
 test('séances sans doublon',()=>{ for(let n=1;n<=6;n++) for(const lieu of ['salle','maison']) for(let i=0;i<n;i++){ const s=C.construire(n,i,{...P,lieu}); const ids=s.exos.map(e=>e.id); assert.equal(new Set(ids).size,ids.length,`${n} ${i} ${lieu} ${ids}`);} });
 test('pente et maintenance réelle',()=>{ const logs={}; for(let i=0;i<21;i++) logs[C.addDays('2026-03-21',-i)]={w:80+i*.1,foods:[{k:2000,p:1,g:1,l:1}]}; assert.ok(Math.abs(C.pente(logs,'2026-03-21')+.7)<1e-6); assert.equal(C.tdeeReel(logs,'2026-03-21'),2770); });
 test('projection atteint l’objectif',()=>assert.ok(C.projection(P,82).semaines>8));
+test('objectif daté : atteint à temps, limites tenues',()=>{ for(const sexe of ['h','f']) for(const kg of [65,84,120]) for(const perdre of [2,6,10]) for(const n of [2,6,10,20,40]) {
+  const p={...P,sexe,taille:165,objectif:kg-perdre,fin:C.echeance(n)}, x=C.plan(p,kg); assert.ok(x.kcal>=x.plancher); assert.ok(x.perte<=kg*.0101); assert.ok(x.pas<=8000+C.PAS_MAX);
+  if(C.tient(p,kg,n)) assert.ok(Math.abs(x.perte-perdre/n)<.12,`${kg} ${perdre} ${n} ${x.perte}`); const m=C.semainesMin(p,kg); if(m) assert.ok(C.tient(p,kg,m)); } });

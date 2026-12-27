@@ -24,31 +24,45 @@ export function bmr(p, kg) {
 }
 export const eligible = (p,kg) => p.age>=18 && imc(kg,p.taille)>=18.5;
 
-export function plan(p, kg) {
+const KCAL_PAS = .00045; // dépense nette par pas et par kg
+export const PAS_MAX = 6000;
+
+export function plan(p, kg, date=iso()) {
   const b = bmr(p,kg);
   const tdee = Math.round(b*(ACTIVITES[p.activite][1] + .03*p.jours.length)*(p.ajust||1));
   const r = RYTHMES[p.rythme];
   const maintien = !eligible(p,kg) || kg<=p.objectif;
   const plancher = Math.max(b, p.sexe==='h'?1500:1200);
-  let deficit = 0;
-  if (!maintien) {
+  let deficit = 0, marche = 0;
+  if (!maintien && p.fin) { // objectif daté : l’assiette d’abord, la marche ensuite
+    const besoin = (kg-p.objectif)*KCAL_KG/Math.max(7, diffDays(date,p.fin));
+    const total = Math.min(besoin, kg*.01*KCAL_KG/7);
+    deficit = Math.max(0, Math.min(total, tdee*.3, tdee-plancher));
+    marche = Math.min(Math.ceil((total-deficit)/(KCAL_PAS*kg)/500)*500, PAS_MAX);
+    if (total-deficit<20) marche = 0;
+  } else if (!maintien) {
     deficit = Math.min(tdee*r.def, kg*.01*KCAL_KG/7);       // jamais plus de 1 % du poids par semaine
     deficit = Math.max(0, Math.min(deficit, tdee-plancher)); // jamais sous le BMR
   }
-  const kcal = Math.round((tdee-deficit)/10)*10;
+  const kcal = Math.max(Math.round((tdee-deficit)/10)*10, maintien?0:Math.ceil(plancher/10)*10), bonus = marche*KCAL_PAS*kg;
   const ref = Math.min(kg, poidsImc(27,p.taille));
   const prot = Math.round((maintien?1.6:r.prot)*ref);
   const lip = Math.round(Math.max(40, .8*ref));
   const glu = Math.max(50, Math.round((kcal-prot*4-lip*9)/4));
   return { bmr:b, tdee, kcal, deficit:tdee-kcal, prot, lip, glu, maintien, plancher,
-    perte: Math.max(0,tdee-kcal)*7/KCAL_KG, eau: Math.round(clamp(kg*35,1800,3500)/250)*250, pas: {assis:8000,debout:10000,physique:9000}[p.activite] };
+    marche, perte: maintien?0:Math.min(kg*.01, (Math.max(0,tdee-kcal)+bonus)*7/KCAL_KG), eau: Math.round(clamp(kg*35,1800,3500)/250)*250, pas: {assis:8000,debout:10000,physique:9000}[p.activite]+marche };
 }
 
 export function projection(p, kg, max=104) {
   const pts=[kg]; let w=kg;
-  while (w>p.objectif && pts.length<=max) { const x=plan(p,w); if (x.perte<.03) break; w=Math.max(p.objectif,w-x.perte); pts.push(w); }
-  return { pts, semaines: w<=p.objectif ? pts.length-1 : null };
+  while (w>p.objectif+.05 && pts.length<=max) { const x=plan(p,w,addDays(iso(),7*(pts.length-1))); if (x.perte<.03) break; w=Math.max(p.objectif,w-x.perte); pts.push(w); }
+  return { pts, semaines: w<=p.objectif+.05 ? pts.length-1 : null };
 }
+
+export const echeance = n => addDays(iso(), 7*n);
+export const tient = (p, kg, n) => { const s=projection({...p,fin:echeance(n)},kg,n).semaines; return s!==null && s<=n; };
+export function semainesMin(p, kg) { for (let n=1;n<=104;n++) if (tient(p,kg,n)) return n; return null; }
+export function intensite(perte, kg) { const t=perte/kg; return t<.004?'simple':t<.007?'normal':'agressif'; }
 
 // --- Repas -----------------------------------------------------------------
 export const macros = (f,g) => ({ k:f.k*g/100, p:f.p*g/100, g:f.g*g/100, l:f.l*g/100 });
