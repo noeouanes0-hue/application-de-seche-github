@@ -1,4 +1,4 @@
-import { calme } from './water.js';
+import { calme } from './water.js?v=4';
 export const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const nf=(n,d=0)=>new Intl.NumberFormat('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
@@ -13,7 +13,7 @@ const P={
  reglages:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
  plus:'<path d="M12 5v14M5 12h14"/>', moins:'<path d="M5 12h14"/>', ok:'<path class="coche" pathLength="1" d="m5 12.5 4.5 4.5L19 7.5"/>', x:'<path d="m6 6 12 12M18 6 6 18"/>',
  swap:'<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>', g:'<path d="m14.5 5-7 7 7 7"/>', d:'<path d="m9.5 5 7 7-7 7"/>', photo:'<path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4Z"/><circle cx="12" cy="13" r="3.5"/>',
- liste:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>', chrono:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 3h5"/>', envoyer:'<path d="M12 19V5M6 11l6-6 6 6"/>', pas:'<path d="M7 4c2 0 3 2 3 4.5S9 13 7.5 13 5 11 4.5 8.5 5.5 4 7 4ZM6 15.5l3.5-.5c.5 2-.2 4-1.5 4s-2-1.5-2-3.5ZM17 6c1.5 0 3 2 2.5 4.5S18 15 16.5 15 14 13 14 10.5 15 6 17 6ZM14.5 17l3.5.5c0 2-.7 3.5-2 3.5s-2-2-1.5-4Z"/>', nuit:'<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10Z"/>', poubelle:'<path d="M5 7h14M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7"/>', cherche:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>'
+ liste:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>', chrono:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 3h5"/>', envoyer:'<path d="M12 19V5M6 11l6-6 6 6"/>', pas:'<path d="M7 4c2 0 3 2 3 4.5S9 13 7.5 13 5 11 4.5 8.5 5.5 4 7 4ZM6 15.5l3.5-.5c.5 2-.2 4-1.5 4s-2-1.5-2-3.5ZM17 6c1.5 0 3 2 2.5 4.5S18 15 16.5 15 14 13 14 10.5 15 6 17 6ZM14.5 17l3.5.5c0 2-.7 3.5-2 3.5s-2-2-1.5-4Z"/>', nuit:'<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10Z"/>', poubelle:'<path d="M5 7h14M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7"/>', code:'<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M13.5 9v6M16 9v6"/>', cherche:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>'
 };
 export const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 

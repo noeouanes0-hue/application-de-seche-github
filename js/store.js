@@ -1,5 +1,5 @@
 const CLE='etiage.v1';
-const VIDE=()=>({ profile:null, logs:{}, swaps:{}, exoSwaps:{}, sessions:[], active:null, chat:[], shop:{}, theme:'nuit', key:'', model:'claude-opus-5-6' });
+const VIDE=()=>({ profile:null, logs:{}, swaps:{}, exoSwaps:{}, sessions:[], active:null, chat:[], shop:{}, perso:[], succes:[], theme:'nuit', key:'', model:'claude-opus-5-6' });
 export let S=lire();
 function lire(){ try { return {...VIDE(), ...JSON.parse(localStorage.getItem(CLE)||'{}')}; } catch { return VIDE(); } }
 export function save(){ try { localStorage.setItem(CLE, JSON.stringify(S)); return true; } catch { return false; } }
