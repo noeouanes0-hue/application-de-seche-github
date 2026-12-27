@@ -1,10 +1,10 @@
 // Missions, feuille de route, calendrier, bilan, succès, cardio, bibliothèque, code-barres, rappels
-import { FOODS, EXOS, SLOTS } from './data.js?v=5';
-import * as C from './calc.js?v=5';
-import { S, jour, photos } from './store.js?v=5';
-import { $, $$, esc, nf, num, df, ic, barre, ouvre, ferme, sheet, toast } from './ui.js?v=5';
-import { gouttes } from './water.js?v=5';
-import { GUIDES } from './guides.js?v=5';
+import { FOODS, EXOS, SLOTS } from './data.js?v=6';
+import * as C from './calc.js?v=6';
+import { S, jour, photos } from './store.js?v=6';
+import { $, $$, esc, nf, num, df, ic, barre, ouvre, ferme, sheet, toast } from './ui.js?v=6';
+import { gouttes } from './water.js?v=6';
+import { GUIDES } from './guides.js?v=6';
 
 export const CARDIO={ marche:['Marche rapide',4.3], course:['Course',9], velo:['Vélo',7], rameur:['Rameur',7], elliptique:['Elliptique',5], natation:['Natation',7], hiit:['Fractionné',8.5], corde:['Corde à sauter',10] };
 const RESSENTI={ energie:['Énergie',['vide','basse','moyenne','bonne','au top']], faim:['Faim',['aucune','légère','moyenne','forte','énorme']], humeur:['Humeur',['très basse','basse','neutre','bonne','excellente']] };
@@ -132,5 +132,5 @@ export default function plus(x){ // x : fonctions partagées par app.js
     cardio(f,er){ const t=new FormData(f).get('t'), m=num(f.min.value); if(!(m>0&&m<=600)) return er('Indique une durée entre 1 et 600 minutes.'); (jour(auj()).cardio??=[]).push({t,min:Math.round(m),k:kcalCardio(t,m,x.dernier())}); x.garde(); ferme(); x.rendu(false); toast('Cardio noté.'); },
     code(f){ produit(f.c.value.replace(/\s/g,'')); },
   };
-  return { A, F, SOUS:{route:sRoute,calendrier:sCalendrier,bilan:sBilan,succes:sSucces}, blocMissions, blocCardio, recents, verif, composition, ressentis:()=>jours(auj(),7).map(d=>S.logs[d]?.ressenti).filter(Boolean) };
+  return { A, F, missions, SOUS:{route:sRoute,calendrier:sCalendrier,bilan:sBilan,succes:sSucces}, blocMissions, blocCardio, recents, verif, composition, ressentis:()=>jours(auj(),7).map(d=>S.logs[d]?.ressenti).filter(Boolean) };
 }

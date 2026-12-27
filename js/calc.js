@@ -1,4 +1,4 @@
-import { FOODS, MEALS, SLOTS, SPLITS, PATTERNS, EXOS } from './data.js?v=5';
+import { FOODS, MEALS, SLOTS, SPLITS, PATTERNS, EXOS } from './data.js?v=6';
 
 export const clamp = (x,a,b) => Math.min(b, Math.max(a, x));
 export const iso = (d=new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;

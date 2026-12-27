@@ -1,10 +1,11 @@
-import { FOODS, SLOTS, SPLITS } from './data.js?v=5';
-import * as C from './calc.js?v=5';
-import { S, save, jour, photos, reduire, exporter, importer, effacer } from './store.js?v=5';
-import { Eau, gouttes, calme } from './water.js?v=5';
-import { $, $$, esc, nf, num, df, ic, barre, compte, anime, toast, ouvre, ferme, sheet, graphe } from './ui.js?v=5';
-import { discuter, analyserPhoto } from './ia.js?v=5';
-import plus from './plus.js?v=5';
+import { FOODS, SLOTS, SPLITS } from './data.js?v=6';
+import * as C from './calc.js?v=6';
+import { S, save, jour, photos, reduire, exporter, importer, effacer } from './store.js?v=6';
+import { Eau, gouttes, calme } from './water.js?v=6';
+import { $, $$, esc, nf, num, df, ic, barre, compte, anime, toast, ouvre, ferme, sheet, graphe } from './ui.js?v=6';
+import { discuter, analyserPhoto } from './ia.js?v=6';
+import plus from './plus.js?v=6';
+import rang from './rang.js?v=6';
 
 const JOURS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
 const TABS={ jour:'Aujourd’hui', repas:'Repas', seance:'Séances', suivi:'Suivi', coach:'Coach' };
@@ -16,8 +17,8 @@ const dernier=()=>C.pesees(S.logs).at(-1)?.w??S.profile.poids;
 const cible=()=>C.plan(S.profile,poids());
 const jx=d=>C.diffDays('1970-01-01',d);
 const quand=d=>d===auj()?'Aujourd’hui':d===C.addDays(auj(),-1)?'Hier':d===C.addDays(auj(),1)?'Demain':df(C.parse(d),{weekday:'long',day:'numeric',month:'long'});
-let P;
-const garde=()=>{ const l=S.logs[auj()]; if(l&&S.profile){ const c=cible(); l.cib={kcal:c.kcal,prot:c.prot,eau:c.eau,pas:c.pas}; } P?.verif(); if(!save()) toast('Stockage plein : la dernière saisie n’est pas enregistrée.'); };
+let P, R, enSeance=false;
+const garde=()=>{ const l=S.logs[auj()]; if(l&&S.profile){ const c=cible(); l.cib={kcal:c.kcal,prot:c.prot,eau:c.eau,pas:c.pas}; } P?.verif(); if(!enSeance) R?.verif(); if(!save()) toast('Stockage plein : la dernière saisie n’est pas enregistrée.'); };
 function theme(){ const n=S.theme==='nuit'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.t=n?'nuit':'jour'; $('meta[name=theme-color]').content=n?'#000000':'#ffffff'; eauJauge?.couleurs(); eauVerre?.couleurs(); }
 
 /* ---------- Animation d’entrée : l’écran est plein d’eau, le niveau descend ---------- */
@@ -94,6 +95,7 @@ function apres(){
   const j=$('#jauge'); if(j){ eauJauge=new Eau(j,{cle:'jauge',niveau:niveauJauge(),amp:6,paint:peintJauge}); }
   const v=$('#verre'); if(v) eauVerre=new Eau(v,{cle:'verre',niveau:Math.min(.95,(S.logs[auj()]?.eau||0)/cible().eau*.92),amp:1.5});
   $$('[data-g]').forEach(e=>GRAPHES[e.dataset.g]?.(e));
+  R.apres();
   const sg=$('.segments'); if(sg){ const a=$('[aria-selected=true]',sg); sg.scrollLeft=a.offsetLeft-(sg.clientWidth-a.offsetWidth)/2; }
   if(tab==='suivi'&&sousSuivi==='photos') vPhotos();
 }
@@ -118,6 +120,7 @@ function vJour(){
   const c=cible(), l=S.logs[auj()]||{}, t=C.totalJour(l), r=c.kcal-t.k, se=C.seance(auj(),S.profile,S.exoSwaps), sr=C.serie(S.logs,auj()), a=analyses()[0];
   return `${entete(df(new Date(),{weekday:'long',day:'numeric',month:'long'}).replace(/^./,x=>x.toUpperCase()),[S.profile.fin&&!c.maintien?`J-${Math.max(0,C.diffDays(auj(),S.profile.fin))}`:'',sr>1?`${sr} jours de suivi d’affilée`:''].filter(Boolean).join(', '))}
   <div class="duo"><div><div class="jauge"><canvas id="jauge" role="img" aria-label="Poids ${nf(dernier(),1)} kg, objectif ${nf(S.profile.objectif,1)} kg"></canvas><div class="rang"><button class="btn fort" data-a="peser">${l.w?'Ma pesée':'Me peser'}</button><button class="btn verre" data-a="tab" data-v="suivi">Ma courbe</button></div></div>
+  ${R.carte()}
   <section>${semaine()}</section></div>
   <div><section><div class="entre-deux"><div><span class="gros">${compte('reste',Math.abs(Math.round(r)))}</span><p class="s">kcal ${r>=0?'restantes':'au-dessus de la cible'} sur ${nf(c.kcal)}</p></div><button class="btn" data-a="tab" data-v="repas">Mes repas</button></div><div style="margin-top:.9rem">${barre('kcal',t.k,c.kcal)}</div>${macrosBloc(t,c)}</section>
   <section><button class="plan appel" data-a="${se?'ouvre-seance':'tab'}" data-v="seance"><span><h3>${l.seance?'Séance faite':S.active?`En cours : ${esc(S.active.nom)}`:se?se.nom:'Jour de repos'}</h3><small>${l.seance?'Bien joué. Mange tes protéines et dors.':se?`${se.focus}, ${se.exos.length} exercices, environ ${se.duree} min`:`Marche ${nf(c.pas)} pas et récupère.`}</small></span>${ic('d')}</button></section>
@@ -159,26 +162,25 @@ function vSeance(){
 function feuilleSeance(i){ const n=S.profile.jours.length, s=C.construire(n,i,S.profile,S.exoSwaps); sheetVue=i; ouvre(s.nom,`<p class="s">${s.focus}, environ ${s.duree} min. Échauffe-toi 5 min, puis fais deux séries légères du premier exercice.</p><ul class="lignes">${s.exos.map(e=>`<li><span><b>${e.nom}</b><br><small>${e.series} × ${e.reps.join(' à ')}${e.temps?' s':''}, ${e.muscle}</small></span>${e.choix>1?`<button class="rond nu" data-a="change-exo" data-v="${e.cle}" aria-label="Remplacer ${e.nom}">${ic('swap')}</button>`:''}</li>`).join('')}</ul><button class="btn fort plein" data-a="demarre" data-v="${i}">Commencer la séance</button>`); }
 function demarre(i){ const s=C.construire(S.profile.jours.length,i,S.profile,S.exoSwaps); S.active={date:auj(),nom:s.nom,t0:Date.now(),exos:s.exos.map(e=>{ const pf=C.dernierePerf(S.sessions,e.id), co=C.conseilCharge(pf,e); return {...e,conseil:co?.txt||'',avant:pf?pf.sets.map(x=>`${x.kg?nf(x.kg,x.kg%1?1:0)+' kg × ':''}${x.r}`).join(', '):'',sets:Array.from({length:e.series},()=>({kg:co?.kg||'',r:'',ok:false}))}; })}; garde(); ferme(); if(tab==='seance') rendu(true); else aller('seance'); }
 function vActive(){ const a=S.active, n=a.exos.flatMap(e=>e.sets), ok=n.filter(s=>s.ok).length;
-  return `${entete(esc(a.nom),`<span id="duree"></span>${ok} série${ok>1?'s':''} sur ${n.length}`)}${barre('sets',ok,n.length)}<div>${a.exos.map((e,i)=>`<article class="exo"><h2>${e.nom}</h2><p class="s">${e.series} × ${e.reps.join(' à ')}${e.temps?' secondes':' répétitions'}, repos ${e.repos} s</p><p style="margin-top:.35rem">${e.cue}</p>${e.avant?`<p class="s">La dernière fois : ${e.avant}. <b>${e.conseil}</b></p>`:''}${e.sets.map((s,k)=>`<div class="serie ${s.ok?'ok':''}"><span>${k+1}</span><div class="saisie"><input inputmode="decimal" data-set="${i}.${k}.kg" value="${String(s.kg??'').replace('.',',')}" placeholder="${e.pc?'lest':'charge'}" aria-label="${e.nom}, série ${k+1}, charge"><span>kg</span></div><div class="saisie"><input inputmode="numeric" data-set="${i}.${k}.r" value="${s.r??''}" placeholder="${e.reps[1]}" aria-label="${e.nom}, série ${k+1}, ${e.temps?'secondes':'répétitions'}"><span>${e.temps?'s':'reps'}</span></div><button class="case" data-a="serie" data-v="${i}.${k}" aria-pressed="${s.ok}" aria-label="Valider la série ${k+1}">${ic('ok')}</button></div>`).join('')}<button class="lien" data-a="plus-serie" data-v="${i}">Ajouter une série</button></article>`).join('')}</div><div class="rang bloc"><button class="btn" data-a="biblio">${ic('plus')}Ajouter un exercice</button><button class="btn" data-a="disques">Disques</button></div><div class="rang bloc"><button class="btn fort" style="flex:1" data-a="finir">Terminer la séance</button><button class="btn danger" data-a="abandon">Abandonner</button></div>`; }
+  return `${entete(esc(a.nom),`<span id="duree"></span>${ok} série${ok>1?'s':''} sur ${n.length}`)}${barre('sets',ok,n.length)}<div>${a.exos.map((e,i)=>`<article class="exo"><h2>${e.nom}</h2><p class="s">${e.series} × ${e.reps.join(' à ')}${e.temps?' secondes':' répétitions'}, repos ${e.repos} s</p><p style="margin-top:.35rem">${e.cue}</p>${R.objectif(e)}${e.avant?`<p class="s">La dernière fois : ${e.avant}. <b>${e.conseil}</b></p>`:''}${e.sets.map((s,k)=>`<div class="serie ${s.ok?'ok':''}"><span>${k+1}</span><div class="saisie"><input inputmode="decimal" data-set="${i}.${k}.kg" value="${String(s.kg??'').replace('.',',')}" placeholder="${e.pc?'lest':'charge'}" aria-label="${e.nom}, série ${k+1}, charge"><span>kg</span></div><div class="saisie"><input inputmode="numeric" data-set="${i}.${k}.r" value="${s.r??''}" placeholder="${e.reps[1]}" aria-label="${e.nom}, série ${k+1}, ${e.temps?'secondes':'répétitions'}"><span>${e.temps?'s':'reps'}</span></div><button class="case" data-a="serie" data-v="${i}.${k}" aria-pressed="${s.ok}" aria-label="Valider la série ${k+1}">${ic('ok')}</button></div>`).join('')}<button class="lien" data-a="plus-serie" data-v="${i}">Ajouter une série</button></article>`).join('')}</div><div class="rang bloc"><button class="btn" data-a="biblio">${ic('plus')}Ajouter un exercice</button><button class="btn" data-a="disques">Disques</button></div><div class="rang bloc"><button class="btn fort" style="flex:1" data-a="finir">Terminer la séance</button><button class="btn danger" data-a="abandon">Abandonner</button></div>`; }
 let minuteur, eauRepos;
 function repos(s){ clearInterval(minuteur); const el=$('#repos'), fin={t:Date.now()+s*1000,total:s*1000}; el.hidden=false;
   el.innerHTML=`<canvas role="timer" aria-label="Temps de repos"></canvas><div class="rang"><button class="btn" data-a="repos-plus">+15 s</button><button class="btn" data-a="repos-stop">Passer</button></div>`;
   const reste=()=>Math.max(0,fin.t-Date.now()); eauRepos=new Eau($('canvas',el),{de:.95,niveau:.95,amp:3,paint:(x,w,h,col,e)=>{ x.fillStyle=col; x.textBaseline='middle'; x.font='700 34px Familjen'; const r=Math.ceil(reste()/1000); x.fillText(`${Math.floor(r/60)}:${String(r%60).padStart(2,'0')}`,20,h/2+1); x.font='600 14px Figtree'; x.fillText('repos',92,h/2+3); }});
   el._fin=fin; minuteur=setInterval(()=>{ const r=reste(); eauRepos.cible=.95*r/fin.total; if(calme.matches){eauRepos.n=eauRepos.cible;eauRepos.dessine();} if(!r){ finRepos(); navigator.vibrate?.([120,60,120]); bip(); toast('Repos terminé, série suivante.'); } },250); }
 function finRepos(){ clearInterval(minuteur); const e=$('#repos'); e.hidden=true; e.innerHTML=''; }
-let audio; function bip(){ try{ audio??=new AudioContext(); const o=audio.createOscillator(), g=audio.createGain(); o.frequency.value=660; g.gain.setValueAtTime(.15,audio.currentTime); g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.5); o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime+.5); }catch{} }
+let audio; function bip(){ if(S.sons===false) return; try{ audio??=new AudioContext(); const o=audio.createOscillator(), g=audio.createGain(); o.frequency.value=660; g.gain.setValueAtTime(.15,audio.currentTime); g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.5); o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime+.5); }catch{} }
 function finir(){ const a=S.active, sets=a.exos.flatMap(e=>e.sets.filter(s=>s.ok)); if(!sets.length) return toast('Valide au moins une série avant de terminer.');
-  const rec=a.exos.filter(e=>{ const m=Math.max(0,...e.sets.filter(s=>s.ok).map(C.e1rm)), v=Math.max(0,...S.sessions.flatMap(s=>s.exos.filter(x=>x.id===e.id).flatMap(x=>x.sets.map(C.e1rm)))); return !e.temps&&v>0&&m>v+.01; });
+  const av=R.etat();
   const s={date:a.date,nom:a.nom,min:Math.max(1,Math.round((Date.now()-a.t0)/6e4)),volume:Math.round(a.exos.filter(e=>!e.temps).flatMap(e=>e.sets.filter(x=>x.ok)).reduce((x,y)=>x+(y.kg||0)*y.r,0)),exos:a.exos.map(e=>({id:e.id,nom:e.nom,temps:e.temps,sets:e.sets.filter(x=>x.ok)})).filter(e=>e.sets.length)};
-  S.sessions.push(s); jour(a.date).seance=true; S.active=null; garde(); finRepos(); rendu(true); gouttes(innerWidth/2,innerHeight*.55,60);
-  ouvre('Séance terminée',`<div class="resume"><span class="gros">${compte('vol'+Date.now(),s.volume)}</span><p>kg soulevés en ${s.min} min, ${sets.length} série${sets.length>1?'s':''}</p></div>${rec.length?`<div class="plan conseil"><h3>${rec.length>1?'Nouveaux records':'Nouveau record'}</h3><p>${rec.map(e=>e.nom).join(', ')}</p></div>`:''}<button class="btn fort plein" data-a="ferme">Fermer</button>`); }
+  enSeance=true; S.sessions.push(s); jour(a.date).seance=true; S.active=null; garde(); enSeance=false; finRepos(); rendu(true); R.apresSeance(av,s); save(); }
 
 /* ---------- Suivi ---------- */
 const MENS={ taille:'Tour de taille', cou:'Cou', hanches:'Hanches', poitrine:'Poitrine', bras:'Bras', cuisse:'Cuisse' };
 let mens='taille', exoF=null;
 const vide=(t,x,b='')=>`<div class="vide"><h3>${t}</h3><p>${x}</p>${b}</div>`;
-function vSuivi(){ const seg={poids:'Poids',route:'Feuille de route',calendrier:'Calendrier',bilan:'Bilan',photos:'Photos',mesures:'Mensurations',nutrition:'Nutrition',force:'Force',succes:'Succès'};
-  return `${entete('Suivi')}<div class="segments" role="tablist">${Object.entries(seg).map(([k,t])=>`<button role="tab" aria-selected="${k===sousSuivi}" data-a="sous" data-v="${k}">${t}</button>`).join('')}</div><div id="sous">${{poids:sPoids,photos:()=>'<div id="photos"></div>',mesures:sMesures,nutrition:sNutrition,force:sForce,...P.SOUS}[sousSuivi]()}</div>`; }
+function vSuivi(){ const seg={rang:'Rangs',poids:'Poids',route:'Feuille de route',calendrier:'Calendrier',bilan:'Bilan',photos:'Photos',mesures:'Mensurations',nutrition:'Nutrition',force:'Force',succes:'Succès'};
+  return `${entete('Suivi')}<div class="segments" role="tablist">${Object.entries(seg).map(([k,t])=>`<button role="tab" aria-selected="${k===sousSuivi}" data-a="sous" data-v="${k}">${t}</button>`).join('')}</div><div id="sous">${{poids:sPoids,photos:()=>'<div id="photos"></div>',mesures:sMesures,nutrition:sNutrition,force:sForce,rang:R.sRang,...P.SOUS}[sousSuivi]()}</div>`; }
 function sPoids(){ const l=C.pesees(S.logs), p=S.profile, pe=C.pente(S.logs,auj()), pr=C.projection(p,poids()), i=C.imc(dernier(),p.taille);
   return `<div class="duo"><div class="plan"><div class="graphe" data-g="poids"></div><p class="s" style="margin-top:.75rem">Les points sont tes pesées, la ligne pleine ta tendance, les pointillés la prévision.</p></div><div><section><dl><dt>Perdu depuis le départ</dt><dd>${nf(depart()-dernier(),1)} kg</dd><dt>Rythme réel</dt><dd>${pe===null?'4 pesées sur 7 jours min.':`${pe>0?'+':''}${nf(pe,2)} kg / sem.`}</dd><dt>Rythme prévu</dt><dd>${nf(-cible().perte,2)} kg / sem.</dd><dt>IMC</dt><dd>${nf(i,1)}</dd>${pr.semaines?`<dt>Objectif estimé</dt><dd>${df(C.parse(C.addDays(auj(),pr.semaines*7)),{day:'numeric',month:'long',year:'numeric'})}</dd>`:''}</dl></section><section><button class="btn fort plein" data-a="peser">Me peser</button><ul class="lignes" style="margin-top:.75rem">${l.slice(-7).reverse().map(x=>`<li><span>${quand(x.d)}</span><b>${nf(x.w,1)} kg</b><button class="rond nu" data-a="suppr-poids" data-v="${x.d}" aria-label="Supprimer la pesée">${ic('poubelle')}</button></li>`).join('')}</ul></section></div></div>`; }
 function sMesures(){ const d=Object.keys(S.logs).filter(k=>S.logs[k].mens).sort(), a=S.logs[d[0]]?.mens, b=S.logs[d.at(-1)]?.mens; const btn='<button class="btn fort" data-a="mesurer">Noter mes mensurations</button>';
@@ -239,6 +241,7 @@ async function demande(q){ q=q.trim(); if(!q||attente) return; S.chat.push({role
 
 /* ---------- Réglages ---------- */
 function reglages(){ const c=cible(); ouvre('Réglages',`<dl class="s"><dt>BMR</dt><dd>${nf(c.bmr)} kcal</dd><dt>Dépense totale</dt><dd>${nf(c.tdee)} kcal</dd><dt>Cible du jour</dt><dd>${nf(c.kcal)} kcal</dd></dl>${c.maintien||S.profile.fin?'':`<fieldset><legend>Rythme</legend>${radio('rythme2',Object.entries(C.RYTHMES).map(([k,r])=>[k,r.nom]),S.profile.rythme)}</fieldset>`}<button class="btn" data-a="modifier">Changer mes kilos, ma durée ou mon profil</button><button class="btn danger" data-a="efface">Recommencer à zéro</button><fieldset><legend>Apparence</legend>${radio('theme',[['nuit','Noir'],['jour','Blanc'],['auto','Auto']],S.theme)}</fieldset>
+  <fieldset><legend>Sons des séances et des rangs</legend>${radio('sons',[['oui','Activés'],['non','Coupés']],S.sons===false?'non':'oui')}</fieldset>
   <form data-f="cle" style="display:grid;gap:.75rem"><label class="champ">Clé API Claude <small>facultatif</small><div class="saisie"><input type="password" name="key" autocomplete="off" value="${esc(S.key)}" placeholder="sk-ant-"></div></label><label class="champ">Modèle<div class="saisie"><select name="model">${[['claude-opus-5-6','Opus 5.6, le plus fin'],['claude-sonnet-5-6','Sonnet 5.6, moins cher'],].map(([v,t])=>`<option value="${v}" ${S.model===v?'selected':''}>${t}</option>`).join('')}</select></div></label><p class="s">Crée-la sur platform.claude.com et fixe une limite de dépense. Elle est enregistrée en clair dans ce navigateur : n’en mets pas sur un appareil partagé. Tes questions envoient à Anthropic ton profil, tes pesées, tes repas, tes séances, ton ressenti et tes notes.</p><button class="btn">Enregistrer la clé</button></form>
   <fieldset><legend>Mes données</legend><p class="s" style="margin-bottom:.6rem">Tout est stocké dans ce navigateur. Exporte de temps en temps pour ne rien perdre.</p><div class="rang"><button class="btn" data-a="rappels">Rappels agenda</button><button class="btn" data-a="export">Exporter</button><button class="btn" data-a="import">Importer</button></div></fieldset>`); }
 
@@ -272,7 +275,7 @@ const A={
  'valide-estime':()=>{ ajoute(...brouillon.res.aliments.map(a=>({n:a.nom,gr:a.grammes,k:a.kcal,p:a.proteines,g:a.glucides,l:a.lipides}))); brouillon=null; ferme(); rendu(false); toast('Repas ajouté.'); },
  'ouvre-seance':v=>{ if(S.active) return aller('seance'); const i=v!=='seance'?+v:[...S.profile.jours].sort().indexOf(C.dow(auj())); feuilleSeance(i); },
  'change-exo':v=>{ S.exoSwaps[v]=(S.exoSwaps[v]||0)+1; garde(); feuilleSeance(sheetVue); }, demarre:v=>demarre(+v),
- serie:(v,e)=>{ const [i,k]=v.split('.').map(Number), x=S.active.exos[i], s=x.sets[k]; s.ok=!s.ok; if(s.ok){ s.r=num(s.r)||x.reps[1]; s.kg=num(s.kg)||0; const n=x.sets[k+1]; if(n&&!n.ok&&!n.kg&&s.kg) n.kg=s.kg; gouttes(...lieu(e),12); try{ audio??=new AudioContext(); }catch{} repos(x.repos); } garde(); rendu(false); },
+ serie:(v,e)=>{ const [i,k]=v.split('.').map(Number), x=S.active.exos[i], s=x.sets[k]; s.ok=!s.ok; if(s.ok){ s.r=num(s.r)||x.reps[1]; s.kg=num(s.kg)||0; const n=x.sets[k+1]; if(n&&!n.ok&&!n.kg&&s.kg) n.kg=s.kg; gouttes(...lieu(e),12); R.serie(x,s,e); try{ audio??=new AudioContext(); }catch{} repos(x.repos); } garde(); rendu(false); },
  'repos-plus':()=>{ const f=$('#repos')._fin; f.t+=15000; f.total=Math.max(f.total,f.t-Date.now()); eauRepos.remue(); }, 'repos-stop':finRepos, finir,
  abandon:()=>confirme('Abandonner la séance ?','Les séries notées dans cette séance seront perdues.','abandon-oui','Abandonner la séance'), 'abandon-oui':()=>{ S.active=null; garde(); finRepos(); ferme(); rendu(true); },
  sous:v=>{ sousSuivi=v; rendu(false); $('#sous').classList.add('entre'); },
@@ -302,6 +305,7 @@ document.addEventListener('keydown',e=>{ if(e.target.name==='m'&&e.key==='Enter'
 document.addEventListener('input',e=>{ const t=e.target; if(t.dataset.set){ const [i,k,c]=t.dataset.set.split('.'); S.active.exos[i].sets[k][c]=num(t.value)??''; garde(); } if(t.type==='range'&&t.closest('.compare')) t.closest('.compare').style.setProperty('--p',t.value+'%'); });
 document.addEventListener('change',async e=>{ const t=e.target;
   if(t.name==='theme'){ S.theme=t.value; garde(); theme(); }
+  if(t.name==='sons'){ S.sons=t.value==='oui'; garde(); }
   if(t.name==='rythme2'){ S.profile.rythme=t.value; garde(); rendu(false); $$('dl.s dd',sheet)[2].textContent=nf(cible().kcal)+' kcal'; }
   if(t.name==='mens'&&t.type==='radio'){ mens=t.value; GRAPHES.mens($('[data-g=mens]')); }
   if(t.name==='vuePh'){ vuePh=t.value; cmp=[null,null]; vPhotos(); }
@@ -317,7 +321,7 @@ let jourVu=auj(); setInterval(()=>{ const d=$('#duree'); if(d&&S.active) d.textC
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
 
 P=plus({A,auj,cible,dernier,poids,depart,garde,rendu,aller,quand,vide,champ,radio,ajoute,feuilleQte,jourRepas:()=>dRepas,versRepas:d=>{ dRepas=d; tab==='repas'?rendu(true):aller('repas'); }});
-Object.assign(A,P.A); Object.assign(F,P.F); if(P.verif(true)) save();
+Object.assign(A,P.A); Object.assign(F,P.F); R=rang({auj,depart,missions:P.missions}); A.rangs=()=>{ sousSuivi='rang'; ferme(); tab==='suivi'?rendu(true):aller('suivi'); }; R.verif(); P.verif(true); save();
 
 theme();
 await Promise.race([Promise.all([document.fonts.load('700 40px Familjen'),document.fonts.load('600 16px Figtree')]),new Promise(r=>setTimeout(r,1200))]).catch(()=>{});

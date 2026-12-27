@@ -13,6 +13,7 @@ Une application de sèche en français : calories, menus, musculation, photos et
 - **Repas** : quatre repas par jour ajustés à ta cible au gramme près, échangeables, avec régime (tout, sans porc, végétarien, végan, sans laitages), base d’aliments et liste de courses sur 7 jours.
 - **Séances** : programme de 1 à 6 jours, en salle ou à la maison, charges, minuteur de repos, records et conseils de progression.
 - **Missions** : une liste à cocher chaque jour, remplie automatiquement, avec énergie, faim et humeur.
+- **Rangs** : de Fer à Légende, XP, quêtes de la semaine et médaille par exercice. L’XP vient de l’entraînement et de la récupération, jamais des calories ni du poids perdu.
 - **Suivi** : poids et tendance, feuille de route par semaine, calendrier, bilan partageable en image, photos avant/après, mensurations et masse grasse estimée, nutrition, force, succès.
 - **Outils** : lecteur de code-barres, cardio, séance libre, bibliothèque d’exercices, calcul des disques, rappels dans l’agenda, guides.
 - **Coach** : analyse automatique de tes données, sans configuration. En option, discussion avec Claude et estimation d’un repas en photo.
