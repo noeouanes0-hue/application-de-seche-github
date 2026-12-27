@@ -1,10 +1,10 @@
-import { FOODS, SLOTS, SPLITS } from './data.js?v=4';
-import * as C from './calc.js?v=4';
-import { S, save, jour, photos, reduire, exporter, importer, effacer } from './store.js?v=4';
-import { Eau, gouttes, calme } from './water.js?v=4';
-import { $, $$, esc, nf, num, df, ic, barre, compte, anime, toast, ouvre, ferme, sheet, graphe } from './ui.js?v=4';
-import { discuter, analyserPhoto } from './ia.js?v=4';
-import plus from './plus.js?v=4';
+import { FOODS, SLOTS, SPLITS } from './data.js?v=5';
+import * as C from './calc.js?v=5';
+import { S, save, jour, photos, reduire, exporter, importer, effacer } from './store.js?v=5';
+import { Eau, gouttes, calme } from './water.js?v=5';
+import { $, $$, esc, nf, num, df, ic, barre, compte, anime, toast, ouvre, ferme, sheet, graphe } from './ui.js?v=5';
+import { discuter, analyserPhoto } from './ia.js?v=5';
+import plus from './plus.js?v=5';
 
 const JOURS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
 const TABS={ jour:'Aujourd’hui', repas:'Repas', seance:'Séances', suivi:'Suivi', coach:'Coach' };
@@ -35,14 +35,18 @@ const DEF={ sexe:'h', age:'', taille:'', poids:'', gras:'', objectif:'', activit
 let ob=null;
 const radio=(nom,opts,val,cl='')=>`<div class="choix ${cl}">${opts.map(([v,t])=>`<label><input type="radio" name="${nom}" value="${v}" ${String(v)===String(val)?'checked':''}><span>${t}</span></label>`).join('')}</div>`;
 const champ=(nom,lab,val,unite,extra='')=>`<label class="champ">${lab}<div class="saisie"><input name="${nom}" inputmode="decimal" autocomplete="off" value="${esc(String(val??'').replace('.',','))}" ${extra}>${unite?`<span>${unite}</span>`:''}</div></label>`;
+const kilosDe=p=>p.kilos??(S.profile&&p.poids>p.objectif?Math.round((p.poids-p.objectif)*10)/10:''), dureeDe=p=>p.semaines??(p.fin?Math.max(1,Math.ceil(C.diffDays(auj(),p.fin)/7)):'');
 const ETAPES=[
- { t:'On part de toi', s:'Ces chiffres servent à calculer ton métabolisme de base (BMR). Tout reste sur ton appareil.',
+ { t:'Combien veux-tu perdre ?', s:'Et en combien de temps ? L’appli calcule tout le reste.',
+   h:p=>`<div class="but-saisie">${champ('kilos','Je veux perdre',kilosDe(p),'kg','placeholder="8"')}${champ('semaines','En',dureeDe(p),'semaines','placeholder="12"')}</div>`,
+   v:p=>{ const k=num(p.kilos), n=Math.round(num(p.semaines)||0); if(!(k>0&&k<=150)) return 'Indique combien de kilos tu veux perdre.'; if(!(n>=1&&n<=104)) return 'Indique une durée entre 1 et 104 semaines.'; p.kilos=k; p.semaines=n; } },
+ { t:'Parle-moi de toi', s:'Ces chiffres servent à calculer ton métabolisme de base (BMR). Tout reste sur ton appareil.',
    h:p=>`<fieldset><legend>Sexe (pour la formule du métabolisme)</legend>${radio('sexe',[['h','Homme'],['f','Femme']],p.sexe)}</fieldset><div class="grille2">${champ('age','Âge',p.age,'ans')}${champ('taille','Taille',p.taille,'cm')}${champ('poids','Poids',p.poids,'kg')}${champ('gras','Masse grasse <small>si connue</small>',p.gras,'%')}</div>`,
    v:p=>{ p.age=num(p.age);p.taille=num(p.taille);p.poids=num(p.poids);p.gras=num(p.gras)||''; if(p.taille&&p.taille<3) p.taille=Math.round(p.taille*100);
      if(!(p.age>=13&&p.age<=95)) return 'Indique un âge entre 13 et 95 ans.'; if(!(p.taille>=130&&p.taille<=230)) return 'Indique une taille entre 130 et 230 cm.'; if(!(p.poids>=35&&p.poids<=300)) return 'Indique un poids entre 35 et 300 kg.'; if(p.gras&&!(p.gras>=4&&p.gras<=60)) return 'La masse grasse doit être entre 4 et 60 %, ou vide.';
      if(!p.objectif||p.objectif>=p.poids) p.objectif=C.eligible(p,p.poids)?Math.max(Math.ceil(C.poidsImc(18.5,p.taille)*10)/10,Math.round(p.poids*.92)):p.poids; } },
- { t:p=>C.eligible(p,p.poids)?'Combien, et en combien de temps ?':'Ton quotidien', s:p=>C.eligible(p,p.poids)?'Donne tes kilos et ta durée. L’appli calcule tout le reste.':'',
-   h:p=>`${C.eligible(p,p.poids)?`<div class="grille2">${champ('kilos','Je veux perdre',p.kilos??Math.round((p.poids-p.objectif)*10)/10,'kg')}${champ('semaines','En',p.semaines??(p.fin?Math.max(1,Math.ceil(C.diffDays(auj(),p.fin)/7)):10),'semaines')}</div><div id="verdict" class="plan" aria-live="polite"></div>`:`<div class="plan conseil"><h3>Pas de déficit pour toi</h3><p>${p.age<18?'Avant 18 ans, ton corps construit encore ses os et ses muscles.':'Ton poids est déjà bas pour ta taille.'} L’appli te propose un programme de maintien, sans restriction. Pour perdre du poids, parles-en à un médecin.</p></div>`}<fieldset><legend>Tes journées, hors sport</legend>${radio('activite',Object.entries(C.ACTIVITES).map(([k,v])=>[k,v[0]]),p.activite)}</fieldset>`,
+ { t:p=>C.eligible(p,p.poids)?'Choisis ton déficit':'Ton quotidien', s:p=>C.eligible(p,p.poids)?'Plus tu vas vite, moins tu manges. Change les chiffres ou touche un rythme.':'',
+   h:p=>`${C.eligible(p,p.poids)?`<div class="grille2">${champ('kilos','Je veux perdre',kilosDe(p),'kg')}${champ('semaines','En',dureeDe(p),'semaines')}</div><div class="rythmes" id="rythmes"></div><div id="verdict" class="plan" aria-live="polite"></div>`:`<div class="plan conseil"><h3>Pas de déficit pour toi</h3><p>${p.age<18?'Avant 18 ans, ton corps construit encore ses os et ses muscles.':'Ton poids est déjà bas pour ta taille.'} L’appli te propose un programme de maintien, sans restriction. Pour perdre du poids, parles-en à un médecin.</p></div>`}<fieldset><legend>Tes journées, hors sport</legend>${radio('activite',Object.entries(C.ACTIVITES).map(([k,v])=>[k,v[0]]),p.activite)}</fieldset>`,
    v:p=>{ if(!C.eligible(p,p.poids)){p.objectif=p.poids;delete p.fin;return;} const er=objectif(p); if(er) return er; const x=C.plan(p,p.poids); p.rythme=C.intensite(x.perte,p.poids); } },
  { t:'Tes séances', s:'La musculation garde ton muscle pendant que le gras part.',
    h:p=>`<fieldset><legend>Jours d’entraînement (1 à 6)</legend><div class="choix jours">${JOURS.map((j,i)=>`<label><input type="checkbox" name="jours" value="${i}" ${p.jours.includes(i)?'checked':''} aria-label="${j}"><span>${j.slice(0,3)}</span></label>`).join('')}</div></fieldset><fieldset><legend>Niveau</legend>${radio('niveau',[['debutant','Débutant'],['intermediaire','Intermédiaire'],['avance','Avancé']],p.niveau)}</fieldset><fieldset><legend>Lieu</legend>${radio('lieu',[['salle','Salle de sport'],['maison','Maison, haltères']],p.lieu)}</fieldset>`,
@@ -55,9 +59,11 @@ let eauDebut;
 function objectif(p){ const k=num(p.kilos), n=Math.round(num(p.semaines)||0), max=Math.floor((p.poids-C.poidsImc(18.5,p.taille))*10)/10;
   if(!(k>0)) return 'Indique combien de kilos tu veux perdre.'; if(k>max) return `Pour ta taille, tu peux perdre ${nf(max,1)} kg au maximum.`; if(!(n>=1&&n<=104)) return 'Indique une durée entre 1 et 104 semaines.';
   p.kilos=k; p.semaines=n; p.objectif=Math.round((p.poids-k)*10)/10; p.fin=C.echeance(n); }
-function verdict(){ const el=$('#verdict'); if(!el) return; const p={...ob.p}; lire(p,$('form')); const er=objectif(p); if(er){ el.innerHTML=`<p>${er}</p>`; return; }
-  const x=C.plan(p,p.poids), ok=C.tient(p,p.poids,p.semaines), min=ok?0:C.semainesMin(p,p.poids), pr=C.projection(p,p.poids,p.semaines), fait=p.poids-pr.pts.at(-1);
-  el.innerHTML=`<h3>${ok?{simple:'Rythme simple',normal:'Rythme soutenu',agressif:'Sèche intense'}[C.intensite(x.perte,p.poids)]:'Trop court pour perdre du gras'}</h3>${ok?'':`<p style="margin:.4rem 0 .8rem">En ${p.semaines} semaine${p.semaines>1?'s':''}, tu peux perdre environ ${nf(fait,1)} kg à fond. Au-delà, ce serait de l’eau et du muscle.${min?` Pour ${nf(p.kilos,1)} kg, il faut ${min} semaines.`:''}</p>${min?`<button type="button" class="btn fort plein" data-a="ob-duree" data-v="${min}">Passer à ${min} semaines</button>`:''}`}<dl style="margin-top:.9rem"><dt>À manger</dt><dd>${nf(x.kcal)} kcal / jour</dd><dt>À marcher</dt><dd>${nf(x.pas)} pas / jour</dd><dt>Perte prévue</dt><dd>${nf(x.perte,1)} kg / semaine</dd></dl>`; }
+function verdict(){ const el=$('#verdict'); if(!el) return; const p={...ob.p}; lire(p,$('form')); const er=objectif(p); if(er){ el.innerHTML=`<p>${er}</p>`; $('#rythmes').innerHTML=''; return; }
+  const mini=C.semainesMin(p,p.poids), opts=mini?[['Tranquille',.0035],['Normal',.0055],['Intense',1]].map(([n,t])=>[n,Math.min(104,Math.max(mini,Math.ceil(p.kilos/(t*p.poids))))]):[];
+  $('#rythmes').innerHTML=opts.map(([n,w])=>`<button type="button" data-a="ob-duree" data-v="${w}" aria-pressed="${w===p.semaines}"><b>${n}</b><span>${nf(C.plan({...p,fin:C.echeance(w)},p.poids).deficit)} kcal en moins</span><small>${w} semaines</small></button>`).join('');
+  const x=C.plan(p,p.poids), ok=C.tient(p,p.poids,p.semaines), min=ok?0:mini, pr=C.projection(p,p.poids,p.semaines), fait=p.poids-pr.pts.at(-1);
+  el.innerHTML=`<h3>${ok?{simple:'Rythme simple',normal:'Rythme soutenu',agressif:'Sèche intense'}[C.intensite(x.perte,p.poids)]:'Trop court pour perdre du gras'}</h3>${ok?'':`<p style="margin:.4rem 0 .8rem">En ${p.semaines} semaine${p.semaines>1?'s':''}, tu peux perdre environ ${nf(fait,1)} kg à fond. Au-delà, ce serait de l’eau et du muscle.${min?` Pour ${nf(p.kilos,1)} kg, il faut ${min} semaines.`:''}</p>${min?`<button type="button" class="btn fort plein" data-a="ob-duree" data-v="${min}">Passer à ${min} semaines</button>`:''}`}<dl style="margin-top:.9rem"><dt>Déficit</dt><dd>${nf(x.deficit)} kcal / jour</dd><dt>À manger</dt><dd>${nf(x.kcal)} kcal / jour</dd><dt>À marcher</dt><dd>${nf(x.pas)} pas / jour</dd><dt>Perte prévue</dt><dd>${nf(x.perte,1)} kg / semaine</dd></dl>`; }
 function debut(){
   if(!ob) ob={i:0,p:{...DEF,...(S.profile||{}),...(S.profile?{poids:dernier()}:{})}};
   const {i,p}=ob, e=ETAPES[i];
@@ -315,5 +321,8 @@ Object.assign(A,P.A); Object.assign(F,P.F); if(P.verif(true)) save();
 
 theme();
 await Promise.race([Promise.all([document.fonts.load('700 40px Familjen'),document.fonts.load('600 16px Figtree')]),new Promise(r=>setTimeout(r,1200))]).catch(()=>{});
-intro(); setTimeout(()=>{ rendu(true); if(new URLSearchParams(location.search).has('reset')){ history.replaceState(null,'',location.pathname); setTimeout(()=>A.efface(),calme.matches?0:1100); } },calme.matches?0:900);
+intro(); setTimeout(()=>{ // profil créé avant l’objectif daté : on repose la question une fois
+  const p=S.profile; if(p&&!p.fin&&!S.vuDuree&&!S.active&&C.eligible(p,dernier())){ S.vuDuree=true; save(); debut(); } else rendu(true);
+  if(new URLSearchParams(location.search).has('reset')){ history.replaceState(null,'',location.pathname); setTimeout(()=>A.efface(),calme.matches?0:1100); } },calme.matches?0:900);
+if('serviceWorker' in navigator&&navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(performance.now()<20000&&!sheet.open&&!$('form')) location.reload(); },{once:true});
 if('serviceWorker' in navigator&&location.protocol!=='file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
