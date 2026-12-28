@@ -1,6 +1,21 @@
-import { S } from './store.js?v=8';
-// Appel direct du navigateur vers l’API Claude, avec la clé personnelle de l’utilisateur (pas de serveur).
+import { S } from './store.js?v=9';
+// Appel direct du navigateur vers Groq ou Claude, avec la clé personnelle de l’utilisateur (pas de serveur).
+export const fournisseur=(k=S.key)=>k?.startsWith('gsk_')?'groq':k?'claude':null;
+export const nomIA=()=>fournisseur()==='claude'?'Claude':'l’IA';
+// Groq parle le format « chat completions » : on traduit la même demande.
+async function appelGroq({system,messages,output_config:o}){
+  const msgs=messages.slice(-9).map(m=>({role:m.role,content:typeof m.content==='string'?m.content:m.content.map(b=>b.type==='image'?{type:'image_url',image_url:{url:`data:${b.source.media_type};base64,${b.source.data}`}}:b)})); while(msgs[0]?.role==='assistant') msgs.shift();
+  let r; try { r=await fetch('https://api.groq.com/openai/v1/chat/completions',{ method:'POST', headers:{'content-type':'application/json',authorization:'Bearer '+S.key}, signal:AbortSignal.timeout(60000),
+    body:JSON.stringify({ model:'qwen/qwen3.8-27b', max_completion_tokens:1500, reasoning_effort:'none', messages:[...(system?[{role:'system',content:system}]:[]),...msgs], ...(o?.format?{response_format:{type:'json_schema',json_schema:{name:'repas',strict:true,schema:o.format.schema}}}:{}) }) });
+  } catch(e){ throw new Error(e.name==='TimeoutError'?'L’IA met trop de temps à répondre. Réessaie.':'Connexion impossible. Vérifie ton réseau puis réessaie.'); }
+  const j=await r.json().catch(()=>null);
+  if(!r.ok) throw new Error({401:'Clé Groq refusée. Vérifie-la dans les réglages.',403:'Cette clé n’a pas accès à ce modèle.',413:'Demande trop longue. Efface la discussion puis réessaie.',429:+r.headers.get('retry-after')>120?'Limite gratuite du jour atteinte. Elle revient plus tard.':'Limite gratuite atteinte. Réessaie dans une minute.'}[r.status]||`Erreur ${r.status} : ${j?.error?.message||'réponse inattendue'}`);
+  const c=j?.choices?.[0], t=(c?.message?.content||'').replace(/<think>[\s\S]*?<\/think>/g,'').trim();
+  if(!t||(o?.format&&c.finish_reason==='length')) throw new Error('Réponse illisible. Réessaie.');
+  return t;
+}
 async function appel(body){
+  if(fournisseur()==='groq') return appelGroq(body);
   let r; try { r=await fetch('https://api.anthropic.com/v1/messages',{ method:'POST', headers:{ 'content-type':'application/json','x-api-key':S.key,'anthropic-version':'2023-06-01','anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true' },
     body:JSON.stringify({ model:S.model, max_tokens:16000, fallbacks:'default', ...body }), signal:AbortSignal.timeout(180000) });
   } catch(e){ throw new Error(e.name==='TimeoutError'?'Claude met trop de temps à répondre. Réessaie.':'Connexion impossible. Vérifie ton réseau puis réessaie.'); }

@@ -168,3 +168,4 @@ dialog::backdrop{background:#0000;transition:.4s allow-discrete}dialog[open]::ba
 }
 @media(prefers-reduced-motion:reduce){*,::before,::after,::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.s a{color:var(--encre);text-underline-offset:.2em}

@@ -1,8 +1,8 @@
 // Ce qui donne envie de revenir, sans hasard ni punition : tout est annoncé d’avance et rien ne se perd.
-import * as C from './calc.js?v=8';
-import { S } from './store.js?v=8';
-import { $, $$, nf, df, ic, barre, toast, anime } from './ui.js?v=8';
-import { Eau, gouttes, calme } from './water.js?v=8';
+import * as C from './calc.js?v=9';
+import { S } from './store.js?v=9';
+import { $, $$, nf, df, ic, barre, toast, anime } from './ui.js?v=9';
+import { Eau, gouttes, calme } from './water.js?v=9';
 
 // nom, jours validés nécessaires, trois teintes de l’eau, couleur du texte posé dessus
 export const FINITIONS=[['Origine',0,null],['Graphite',1,['#9a9da3','#6f737a','#2c2e32'],'#fff'],['Champagne',3,['#fff6e2','#ecd9b4','#b89f6f'],'#000'],['Cuivre',7,['#f0b48e','#b96a40','#54270f'],'#fff'],['Glacier',14,['#e4f6ff','#a9d8ee','#5c9cba'],'#000'],['Sapin',25,['#7fb79a','#2f6b50','#0d2b1e'],'#fff'],['Bordeaux',40,['#d98a98','#8a2338','#38070f'],'#fff'],['Nuit bleue',60,['#8ea6e8','#2f4aa3','#0b153f'],'#fff'],['Or massif',90,['#fff2bd','#e9bd4a','#946a10'],'#000']];

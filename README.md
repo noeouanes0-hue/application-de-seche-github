@@ -17,7 +17,7 @@ Une application de sèche en français : calories, menus, musculation, photos et
 - **Rangs** : de Fer à Légende, XP, quêtes de la semaine et médaille par exercice. L’XP vient de l’entraînement et de la récupération, jamais des calories ni du poids perdu.
 - **Suivi** : poids et tendance, feuille de route par semaine, calendrier, bilan partageable en image, photos avant/après, mensurations et masse grasse estimée, nutrition, force, succès.
 - **Outils** : lecteur de code-barres, cardio, séance libre, bibliothèque d’exercices, calcul des disques, rappels dans l’agenda, guides.
-- **Coach** : analyse automatique de tes données, sans configuration. En option, discussion avec Claude et estimation d’un repas en photo.
+- **Coach** : analyse automatique de tes données, sans configuration. En option, discussion avec une IA et estimation d’un repas en photo, avec une clé Groq (gratuite) ou Claude.
 
 ## La mettre en ligne avec GitHub Pages
 
@@ -48,7 +48,7 @@ Les résultats sont des estimations et ne remplacent pas un avis médical.
 
 Tout est stocké dans le navigateur. Vider ses données efface le suivi : exporte une sauvegarde depuis les réglages.
 
-L’IA est facultative et demande ta propre clé API Claude, payante à l’usage. La clé est enregistrée en clair dans ton navigateur, n’est jamais exportée et ne part que vers `api.anthropic.com`. Fixe une limite de dépense et **n’écris jamais ta clé dans le code du dépôt**. Tes questions envoient ton profil, ton suivi récent, ton ressenti et tes notes à Anthropic, et une photo de repas n’est envoyée que lorsque tu lances l’analyse. Claude Opus 5.6 implique une conservation des données de 30 jours. Les photos de progression ne sont jamais envoyées.
+L’IA est facultative et demande ta propre clé : Groq (plan gratuit limité par jour, modèle Qwen 3.8 27B) ou Claude (payant à l’usage). La clé est enregistrée en clair dans ton navigateur, n’est jamais exportée et ne part que vers le service choisi, `api.groq.com` ou `api.anthropic.com`. Fixe une limite de dépense et **n’écris jamais ta clé dans le code du dépôt**. Tes questions envoient ton profil, ton suivi récent, ton ressenti et tes notes à ce service, et une photo de repas n’est envoyée que lorsque tu lances l’analyse. Claude Opus 5.6 implique une conservation des données de 30 jours. Les photos de progression ne sont jamais envoyées.
 
 ## Mettre à jour le site
 
