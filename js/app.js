@@ -1,12 +1,12 @@
-import { FOODS, SLOTS, SPLITS } from './data.js?v=7';
-import * as C from './calc.js?v=7';
-import { S, save, jour, photos, reduire, exporter, importer, effacer } from './store.js?v=7';
-import { Eau, gouttes, calme } from './water.js?v=7';
-import { $, $$, esc, nf, num, df, ic, barre, compte, anime, toast, ouvre, ferme, sheet, graphe } from './ui.js?v=7';
-import { discuter, analyserPhoto } from './ia.js?v=7';
-import plus from './plus.js?v=7';
-import rang from './rang.js?v=7';
-import elan from './elan.js?v=7';
+import { FOODS, SLOTS, SPLITS } from './data.js?v=8';
+import * as C from './calc.js?v=8';
+import { S, save, jour, photos, reduire, exporter, importer, effacer } from './store.js?v=8';
+import { Eau, gouttes, calme } from './water.js?v=8';
+import { $, $$, esc, nf, num, df, ic, barre, compte, anime, toast, ouvre, ferme, sheet, graphe } from './ui.js?v=8';
+import { discuter, analyserPhoto } from './ia.js?v=8';
+import plus from './plus.js?v=8';
+import rang from './rang.js?v=8';
+import elan from './elan.js?v=8';
 
 const JOURS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
 const TABS={ jour:'Aujourd’hui', repas:'Repas', seance:'Séances', suivi:'Suivi', coach:'Coach' };
@@ -56,7 +56,7 @@ const ETAPES=[
  { t:'Dans l’assiette', s:'Les menus et la liste de courses suivront ces choix.',
    h:p=>`<fieldset><legend>Ton régime</legend>${radio('regime',[['omni','Je mange de tout'],['sansporc','Sans porc'],['vege','Végétarien'],['vegan','Végan']],p.regime)}</fieldset><fieldset><legend>Lactose</legend>${radio('sansLactose',[[false,'Avec laitages'],[true,'Sans laitages']],p.sansLactose)}</fieldset>` },
 ];
-function lire(p,f){ const d=new FormData(f); for(const [k,v] of d) if(k!=='jours') p[k]=v; if($('[name=jours]',f)) p.jours=d.getAll('jours').map(Number); if('sansLactose' in p) p.sansLactose=String(p.sansLactose)==='true'; }
+function lire(p,f){ const d=new FormData(f); for(const [k,v] of d) if(k!=='jours') p[k]=v; if($('[name=jours]',f)) p.jours=d.getAll('jours').map(Number); if('sansLactose' in p) p.sansLactose=String(p.sansLactose)==='true';  if(S.profile?.ajust){ if(p.activite===S.profile.activite) p.ajust=S.profile.ajust; else delete p.ajust; } }
 let eauDebut;
 function objectif(p){ const k=num(p.kilos), n=Math.round(num(p.semaines)||0), max=Math.floor((p.poids-C.poidsImc(18.5,p.taille))*10)/10;
   if(!(k>0)) return 'Indique combien de kilos tu veux perdre.'; if(k>max) return `Pour ta taille, tu peux perdre ${nf(max,1)} kg au maximum.`; if(!(n>=1&&n<=104)) return 'Indique une durée entre 1 et 104 semaines.';
@@ -256,7 +256,7 @@ const A={
  'ob-retour':()=>{ lire(ob.p,$('form')); do ob.i--; while(ETAPES[ob.i].si&&!ETAPES[ob.i].si(ob.p)); debut(); },
  'ob-duree':v=>{ $('[name=semaines]').value=v; verdict(); eauDebut.remue(); },
  'ob-annule':()=>{ ob=null; app.innerHTML=''; rendu(true); },
- 'ob-fin':(v,e)=>{ const n=!S.profile, p=(({kilos,semaines,...q})=>q)(ob.p), ch=!n&&p.objectif!==S.profile.objectif; p.depart=n||ch?p.poids:(S.profile.depart||p.poids); p.debut=n||ch?auj():(S.profile.debut||auj()); if(p.depart<p.poids) p.depart=p.poids; S.profile=p; if(n||p.poids!==dernier()) jour(auj()).w=p.poids; garde(); const [x,y]=lieu(e); ob=null; app.innerHTML=''; tab='jour'; rendu(true); gouttes(x,y,40); navigator.storage?.persist?.(); },
+ 'ob-fin':(v,e)=>{ const n=!S.profile, p=(({kilos,semaines,...q})=>q)(ob.p), ch=!n&&p.objectif!==S.profile.objectif; p.depart=n||ch?p.poids:(S.profile.depart||p.poids); p.debut=n||ch?auj():(S.profile.debut||auj()); if(p.depart<p.poids) p.depart=p.poids; if(!n&&p.activite!==S.profile.activite) delete p.ajust; S.profile=p; if(n||p.poids!==dernier()) jour(auj()).w=p.poids; garde(); const [x,y]=lieu(e); ob=null; app.innerHTML=''; tab='jour'; rendu(true); gouttes(x,y,40); navigator.storage?.persist?.(); },
  modifier:()=>{ ferme(); app.innerHTML=''; ob=null; debut(); },
  peser:()=>ouvre('Ma pesée',`<form data-f="poids" style="display:grid;gap:1rem">${champ('w','Poids',S.logs[auj()]?.w??dernier(),'kg','autofocus')}<label class="champ">Date<div class="saisie"><input type="date" name="d" value="${auj()}" max="${auj()}"></div></label><p class="s">Le matin, à jeun, après les toilettes.</p><p class="erreur" role="alert"></p><button class="btn fort plein">Enregistrer</button></form>`),
  'suppr-poids':v=>{ delete S.logs[v].w; garde(); rendu(false); },

@@ -19,3 +19,6 @@ test('projection atteint l’objectif',()=>assert.ok(C.projection(P,82).semaines
 test('objectif daté : atteint à temps, limites tenues',()=>{ for(const sexe of ['h','f']) for(const kg of [65,84,120]) for(const perdre of [2,6,10]) for(const n of [2,6,10,20,40]) {
   const p={...P,sexe,taille:165,objectif:kg-perdre,fin:C.echeance(n)}, x=C.plan(p,kg); assert.ok(x.kcal>=x.plancher); assert.ok(x.perte<=kg*.0101); assert.ok(x.pas<=8000+C.PAS_MAX);
   if(C.tient(p,kg,n)) assert.ok(Math.abs(x.perte-perdre/n)<.12,`${kg} ${perdre} ${n} ${x.perte}`); const m=C.semainesMin(p,kg); if(m) assert.ok(C.tient(p,kg,m)); } });
+
+test('marche très peu : dépense plus basse, peu de pas, durée plus longue',()=>{ const p={...P,age:18,taille:190,objectif:79,jours:[0,2,4,6],fin:C.echeance(30)}, a=C.plan(p,104), q={...p,activite:'peu'}, b=C.plan(q,104);
+  assert.ok(b.tdee>2650&&b.tdee<2900,b.tdee); assert.ok(b.tdee<a.tdee-200); assert.ok(b.kcal>=b.plancher); assert.ok(b.pas<=6000); assert.ok(!C.tient(q,104,30)); assert.ok(C.semainesMin(q,104)>C.semainesMin(p,104)); });

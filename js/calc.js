@@ -1,4 +1,4 @@
-import { FOODS, MEALS, SLOTS, SPLITS, PATTERNS, EXOS } from './data.js?v=7';
+import { FOODS, MEALS, SLOTS, SPLITS, PATTERNS, EXOS } from './data.js?v=8';
 
 export const clamp = (x,a,b) => Math.min(b, Math.max(a, x));
 export const iso = (d=new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -12,7 +12,7 @@ export const RYTHMES = {
   normal:{ nom:'Normal', def:.18, prot:2.0, txt:'Le meilleur compromis entre vitesse et énergie à l’entraînement.' },
   agressif:{ nom:'Agressif', def:.25, prot:2.2, txt:'Rapide mais exigeant. À tenir 6 à 8 semaines, puis pause.' },
 };
-export const ACTIVITES = { assis:['Plutôt assis',1.3], debout:['Souvent debout',1.45], physique:['Travail physique',1.6] };
+export const ACTIVITES = { peu:['Assis, je marche très peu',1.18], assis:['Plutôt assis',1.3], debout:['Souvent debout',1.45], physique:['Travail physique',1.6] };
 export const KCAL_KG = 7700;
 
 export const imc = (kg,cm) => kg/((cm/100)**2);
@@ -25,7 +25,7 @@ export function bmr(p, kg) {
 export const eligible = (p,kg) => p.age>=18 && imc(kg,p.taille)>=18.5;
 
 const KCAL_PAS = .00045; // dépense nette par pas et par kg
-export const PAS_MAX = 6000;
+export const PAS_MAX = 6000, PAS_MAX_PEU = 2000; // on ne compte pas sur une marche qui n’aura pas lieu
 
 export function plan(p, kg, date=iso()) {
   const b = bmr(p,kg);
@@ -38,7 +38,7 @@ export function plan(p, kg, date=iso()) {
     const besoin = (kg-p.objectif)*KCAL_KG/Math.max(7, diffDays(date,p.fin));
     const total = Math.min(besoin, kg*.01*KCAL_KG/7);
     deficit = Math.max(0, Math.min(total, tdee*.3, tdee-plancher));
-    marche = Math.min(Math.ceil((total-deficit)/(KCAL_PAS*kg)/500)*500, PAS_MAX);
+    marche = Math.min(Math.ceil((total-deficit)/(KCAL_PAS*kg)/500)*500, p.activite==='peu'?PAS_MAX_PEU:PAS_MAX);
     if (total-deficit<20) marche = 0;
   } else if (!maintien) {
     deficit = Math.min(tdee*r.def, kg*.01*KCAL_KG/7);       // jamais plus de 1 % du poids par semaine
@@ -50,7 +50,7 @@ export function plan(p, kg, date=iso()) {
   const lip = Math.round(Math.max(40, .8*ref));
   const glu = Math.max(50, Math.round((kcal-prot*4-lip*9)/4));
   return { bmr:b, tdee, kcal, deficit:tdee-kcal, prot, lip, glu, maintien, plancher,
-    marche, perte: maintien?0:Math.min(kg*.01, (Math.max(0,tdee-kcal)+bonus)*7/KCAL_KG), eau: Math.round(clamp(kg*35,1800,3500)/250)*250, pas: {assis:8000,debout:10000,physique:9000}[p.activite]+marche };
+    marche, perte: maintien?0:Math.min(kg*.01, (Math.max(0,tdee-kcal)+bonus)*7/KCAL_KG), eau: Math.round(clamp(kg*35,1800,3500)/250)*250, pas: {peu:4000,assis:8000,debout:10000,physique:9000}[p.activite]+marche };
 }
 
 export function projection(p, kg, max=104) {
