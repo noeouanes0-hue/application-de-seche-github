@@ -1,4 +1,4 @@
-import { S } from './store.js?v=9';
+import { S } from './store.js?v=10';
 // Appel direct du navigateur vers Groq ou Claude, avec la clé personnelle de l’utilisateur (pas de serveur).
 export const fournisseur=(k=S.key)=>k?.startsWith('gsk_')?'groq':k?'claude':null;
 export const nomIA=()=>fournisseur()==='claude'?'Claude':'l’IA';

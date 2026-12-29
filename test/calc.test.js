@@ -22,3 +22,6 @@ test('objectif daté : atteint à temps, limites tenues',()=>{ for(const sexe of
 
 test('marche très peu : dépense plus basse, peu de pas, durée plus longue',()=>{ const p={...P,age:18,taille:190,objectif:79,jours:[0,2,4,6],fin:C.echeance(30)}, a=C.plan(p,104), q={...p,activite:'peu'}, b=C.plan(q,104);
   assert.ok(b.tdee>2650&&b.tdee<2900,b.tdee); assert.ok(b.tdee<a.tdee-200); assert.ok(b.kcal>=b.plancher); assert.ok(b.pas<=6000); assert.ok(!C.tient(q,104,30)); assert.ok(C.semainesMin(q,104)>C.semainesMin(p,104)); });
+
+test('aliments en plus : valeurs plausibles, identifiants uniques',async()=>{ const A=(await import('../js/aliments.js')).default; assert.ok(A.length>300); assert.equal(new Set(A.map(f=>f.id)).size,A.length);
+  for(const f of A){ assert.ok([f.k,f.p,f.g,f.l,f.portion].every(Number.isFinite),f.nom); assert.ok(f.p+f.g+f.l<=101,f.nom); if(!/alcool/.test(f.mots)&&!/Vinaigre/.test(f.nom)) assert.ok(Math.abs(f.p*4+f.g*4+f.l*9-f.k)<=Math.max(12,f.k*.1),f.nom); } });

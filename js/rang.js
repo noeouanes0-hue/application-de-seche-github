@@ -1,9 +1,9 @@
 // Rangs : l’XP vient de l’entraînement et de la récupération, jamais des calories ni du poids.
-import { EXOS } from './data.js?v=9';
-import * as C from './calc.js?v=9';
-import { S } from './store.js?v=9';
-import { $, $$, nf, ic, barre, compte, anime, toast } from './ui.js?v=9';
-import { Eau, gouttes, calme } from './water.js?v=9';
+import { EXOS } from './data.js?v=10';
+import * as C from './calc.js?v=10';
+import { S } from './store.js?v=10';
+import { $, $$, nf, ic, barre, compte, anime, toast } from './ui.js?v=10';
+import { Eau, gouttes, calme } from './water.js?v=10';
 
 export const RANGS=[['Fer',['#a3a9b1','#646b74','#2b2f35']],['Bronze',['#f3bd8b','#b86f35','#5a2f12']],['Argent',['#ffffff','#c3ccd6','#6c7785']],['Or',['#fff0a8','#f2b90f','#8a5a00']],['Platine',['#d9fff6','#6fd6c4','#1d6f68']],['Diamant',['#d7efff','#58b4ff','#1c4fa8']],['Maître',['#f3d4ff','#b45cff','#4c1291']],['Légende',['#ffd7c2','#ff4d2e','#7a0b1c']]];
 const MAX=21, seuilXP=n=>Math.round(150*n**1.9/10)*10;

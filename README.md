@@ -56,7 +56,7 @@ Lance `./version.sh N` avec un numéro plus grand que le précédent, puis envoi
 
 ## Services et licences
 
-Le scan envoie le code du produit à [Open Food Facts](https://world.openfoodfacts.org) (données sous licence ODbL). Lecture des codes : ZXing, licence MIT (voir `lib/`).
+Le scan envoie le code du produit, et la recherche en ligne le mot tapé, à [Open Food Facts](https://world.openfoodfacts.org) (données sous licence ODbL). Lecture des codes : ZXing, licence MIT (voir `lib/`).
 
 ## Polices
 

@@ -1,10 +1,10 @@
 // Missions, feuille de route, calendrier, bilan, succès, cardio, bibliothèque, code-barres, rappels
-import { FOODS, EXOS, SLOTS } from './data.js?v=9';
-import * as C from './calc.js?v=9';
-import { S, jour, photos } from './store.js?v=9';
-import { $, $$, esc, nf, num, df, ic, barre, ouvre, ferme, sheet, toast } from './ui.js?v=9';
-import { gouttes } from './water.js?v=9';
-import { GUIDES } from './guides.js?v=9';
+import { FOODS, EXOS, SLOTS } from './data.js?v=10';
+import * as C from './calc.js?v=10';
+import { S, jour, photos } from './store.js?v=10';
+import { $, $$, esc, nf, num, df, ic, barre, ouvre, ferme, sheet, toast } from './ui.js?v=10';
+import { gouttes } from './water.js?v=10';
+import { GUIDES } from './guides.js?v=10';
 
 export const CARDIO={ marche:['Marche rapide',4.3], course:['Course',9], velo:['Vélo',7], rameur:['Rameur',7], elliptique:['Elliptique',5], natation:['Natation',7], hiit:['Fractionné',8.5], corde:['Corde à sauter',10] };
 const RESSENTI={ energie:['Énergie',['vide','basse','moyenne','bonne','au top']], faim:['Faim',['aucune','légère','moyenne','forte','énorme']], humeur:['Humeur',['très basse','basse','neutre','bonne','excellente']] };
@@ -96,10 +96,20 @@ export default function plus(x){ // x : fonctions partagées par app.js
         if(v.videoWidth){ cv.width=Math.min(960,v.videoWidth); cv.height=Math.round(cv.width*v.videoHeight/v.videoWidth); g.drawImage(v,0,0,cv.width,cv.height); try{ c=lec.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv)))).getText(); }catch{} }
         if(!c) return setTimeout(lit,180); stop(); navigator.vibrate?.(60); $('.camera').hidden=true; b.hidden=b.disabled=false; $('[name=c]',sheet).value=c; produit(c); }; lit();
     }catch(e){ stop(); b.disabled=false; b.hidden=false; $('.camera').hidden=true; er.textContent=e?.name==='NotAllowedError'?'Caméra refusée. Autorise-la dans les réglages du navigateur ou tape les chiffres.':'Caméra indisponible. Tape les chiffres du code.'; } }
+  // produit Open Food Facts vers aliment de l’appli, ou null sans valeurs utilisables
+  function lireProduit(p,c){ const n=p?.nutriments, f=k=>Math.max(0,Math.round((Number(n?.[k+'_100g'])||0)*10)/10); const k=f('energy-kcal')||f('energy')/4.184; if(!k||k>950) return null;
+    return {id:'c'+c,nom:[p.product_name_fr||p.product_name||'Produit',String(p.brands||'').split(',')[0]].filter(Boolean).join(', ').slice(0,60),k:Math.round(k),p:f('proteins'),g:f('carbohydrates'),l:f('fat'),portion:Math.round(Number(p.serving_quantity))||100,fl:''}; }
+  const garder=o=>{ S.perso=[o,...(S.perso||[]).filter(q=>q.id!==o.id)].slice(0,200); x.garde(); x.feuilleQte(o.id); };
+  let trouves=[];
+  async function enLigne(){ const q=$('#q')?.value.trim(), z=$('.resultats',sheet); if(!q||!z) return; z.innerHTML='<div class="attend" role="status" aria-label="Recherche en cours"><i></i><i></i><i></i></div>';
+    const url=`https://world.openfoodfacts.org/cgi/search.pl?${new URLSearchParams({search_terms:q,search_simple:1,action:'process',json:1,page_size:40,sort_by:'unique_scans_n',fields:'code,product_name,product_name_fr,brands,nutriments,serving_quantity'})}`, ici=()=>z.isConnected&&$('#q')?.value.trim()===q;
+    let j; for(let i=0;i<2&&!j;i++){ try{ const r=await fetch(url,{signal:AbortSignal.timeout(20000)}); if(!r.ok) throw 0; j=await r.json(); }catch{ if(!i) await new Promise(f=>setTimeout(f,1500)); } if(!ici()) return; }
+    const vus=new Set(); trouves=(j?.products||[]).filter(p=>p.product_name_fr||p.product_name).map(p=>lireProduit(p,p.code)).filter(o=>o&&!vus.has(o.nom.toLowerCase())&&vus.add(o.nom.toLowerCase())).slice(0,25);
+    z.innerHTML=trouves.length?trouves.map(o=>x.ligneAliment(o).replace('choix-aliment','choix-web')).join('')+'<p class="s" style="padding:1rem 0">Valeurs saisies par des bénévoles. Compare avec l’emballage.</p>':`<p class="s" style="padding:1rem 0">${j?'Aucun produit trouvé. Essaie avec la marque, ou saisis-le à la main.':'Open Food Facts est occupé. Réessaie dans un instant.'}</p>${j?'':'<button class="ligne-web" data-a="aliment-web"><b>Réessayer</b></button>'}`; }
   async function produit(c){ const er=$('.erreur',sheet), bt=$('[data-f=code] .btn',sheet); er.textContent=''; if(!/^\d{8,14}$/.test(c)){ er.textContent='Le code contient 8 à 14 chiffres.'; return; } bt.disabled=true; bt.textContent='Recherche en cours';
-    try{ const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=product_name,product_name_fr,brands,nutriments,serving_quantity`,{signal:AbortSignal.timeout(15000)}); if(!r.ok&&r.status!==404) throw 0; const j=await r.json(), p=j.product, n=p?.nutriments, f=k=>Number(n?.[k+'_100g'])||0; let k=f('energy-kcal'); if(!k) k=f('energy')/4.184;
-      if(!p||!k){ er.textContent=p?'Produit trouvé, mais sans valeurs nutritionnelles. Saisis-le à la main.':'Produit inconnu. Saisis-le à la main.'; return; } if(!sheet.open) return;
-      const o={id:'c'+c,nom:[p.product_name_fr||p.product_name||'Produit',String(p.brands||'').split(',')[0]].filter(Boolean).join(', ').slice(0,60),k:Math.round(k),p:f('proteins'),g:f('carbohydrates'),l:f('fat'),portion:Math.round(Number(p.serving_quantity))||100,fl:''}; S.perso=[o,...(S.perso||[]).filter(q=>q.id!==o.id)].slice(0,200); x.garde(); x.feuilleQte(o.id);
+    try{ const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=product_name,product_name_fr,brands,nutriments,serving_quantity`,{signal:AbortSignal.timeout(15000)}); if(!r.ok&&r.status!==404) throw 0; const j=await r.json(), p=j.product, o=lireProduit(p,c);
+      if(!o){ er.textContent=p?'Produit trouvé, mais sans valeurs nutritionnelles. Saisis-le à la main.':'Produit inconnu. Saisis-le à la main.'; return; } if(!sheet.open) return;
+      garder(o);
     }catch{ er.textContent='Open Food Facts ne répond pas. Vérifie ton réseau ou réessaie plus tard.'; } finally{ if(bt.isConnected){ bt.disabled=false; bt.textContent='Chercher le produit'; } } }
 
   /* --- Récents, rappels, composition --- */
@@ -121,6 +131,7 @@ export default function plus(x){ // x : fonctions partagées par app.js
     biblio, 'voir-exo':voirExo, disques, 'ajoute-exo':v=>{ S.active.exos.push(versSeance(EXOS[v])); x.garde(); ferme(); x.rendu(false); toast(`${EXOS[v].nom} ajouté.`); },
     'seance-libre':()=>{ S.active={date:auj(),nom:'Séance libre',t0:Date.now(),exos:[]}; x.garde(); x.rendu(true); biblio(); },
     'plus-serie':v=>{ const e=S.active.exos[+v]; e.sets.push({kg:e.sets.at(-1)?.kg||'',r:'',ok:false}); x.garde(); x.rendu(false); },
+    'aliment-web':enLigne, 'choix-web':v=>{ const o=trouves.find(f=>f.id===v); if(o) garder(o); },
     guides:()=>ouvre('Guides',`<div class="resultats" style="max-height:none">${GUIDES.map((g,i)=>`<button data-a="guide" data-v="${i}"><span>${g[0]}</span>${ic('d')}</button>`).join('')}</div>`), guide:v=>ouvre(GUIDES[v][0],`<ul class="puces">${GUIDES[v][1].map(t=>`<li>${t}</li>`).join('')}</ul><button class="btn" data-a="guides">Tous les guides</button>`),
     code, camera, recent:v=>{ const f=recents()[+v]; if(!f) return; x.ajoute({...f}); ferme(); x.rendu(false); toast(`${f.n} ajouté.`); },
     hier:()=>{ const d=x.jourRepas(), l=(S.logs[C.addDays(d,-1)]?.foods||[]), pris=new Set((S.logs[d]?.foods||[]).filter(f=>f.slot).map(f=>f.slot)), n=l.filter(f=>!f.slot||!pris.has(f.slot)); if(!n.length) return toast('Rien à copier de la veille.'); x.ajoute(...structuredClone(n)); x.rendu(false); toast(`${n.length} élément${n.length>1?'s':''} copié${n.length>1?'s':''}.`); },
